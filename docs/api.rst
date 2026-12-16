@@ -19,3 +19,13 @@ in :doc:`the README <index>`.
 .. autofunction:: brash.run.rewrite_named
 
 .. autoexception:: brash.run.CodemodError
+
+``brash.testing``
+-----------------
+
+.. autoclass:: brash.testing.Case
+   :members:
+
+.. autofunction:: brash.testing.cases
+
+.. autofunction:: brash.testing.check
