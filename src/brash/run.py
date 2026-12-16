@@ -43,6 +43,9 @@ class Rewrite:
     after: str
     #: Why a codemod could not run on the file, such as a syntax error, or None.
     error: str | None = None
+    #: The names of the codemods that changed the file's text, in the order they ran: none when it is unchanged, or
+    #: a codemod failed.
+    codemods: tuple[str, ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -125,9 +128,10 @@ def rewrite_file(
     except (OSError, UnicodeDecodeError) as e:
         return Rewrite(path, "", "", error=str(e))
     try:
-        return Rewrite(path, before, rewrite(before, names, filename=str(path), codemods=codemods, config=config))
+        after, changed = rewrite_named(before, names, filename=str(path), codemods=codemods, config=config)
     except CodemodError as e:
         return Rewrite(path, before, before, error=str(e))
+    return Rewrite(path, before, after, codemods=changed)
 
 
 class CodemodError(Exception):
@@ -158,27 +162,59 @@ def rewrite(
         CodemodError: When one of them could not run, or wrote code that does not parse where the code it was given
             did.
     """
+    return rewrite_named(source, names, filename=filename, codemods=codemods, config=config)[0]
+
+
+def rewrite_named(
+    source: str,
+    names: Iterable[str],
+    *,
+    filename: str | None = None,
+    codemods: Mapping[str, type[Command]] = CODEMODS,
+    config: Config | None = None,
+) -> tuple[str, tuple[str, ...]]:
+    """Run the codemods named over a module's text, as `rewrite` does, and say which of them changed it.
+
+    Args:
+        source: The module's text.
+        names: The codemods to run, of `codemods`, in order.
+        filename: The file's path, for a codemod held to some files, or None for text with no file.
+        codemods: Each codemod there is by name: brash's own, unless a project's are given with them.
+        config: The project's settings, for a codemod that reads one: every one at its default, when not given.
+
+    Returns:
+        The module's text after the last of them, and the names of those that changed the text they were given, in
+        the order they ran.
+
+    Raises:
+        CodemodError: When one of them could not run, or wrote code that does not parse where the code it was given
+            did.
+    """
     settings = config or Config()
+    changed: list[str] = []
     for name in names:
         codemod = codemods[name]
         if not codemod.covers(filename) or not codemod.wants_in(source, settings):
             continue
         result = apply(codemod(CodemodContext(filename=filename, scratch={SETTINGS: settings})), source)
         match result:
+            case TransformSuccess() if result.code == source:
+                pass
             case TransformSuccess():
                 # LibCST writes a tree's code without parsing it, so a codemod's bug would be written to every file it
                 # changes. Only changed text is parsed, and only held to it where the text it was given parsed: LibCST
                 # reads syntax newer than the running Python, and a file that worked before keeps working.
-                if result.code != source and (error := _syntax_error(result.code)) and _syntax_error(source) is None:
+                if (error := _syntax_error(result.code)) and _syntax_error(source) is None:
                     raise CodemodError(f"{name}: wrote code that does not parse: line {error.lineno}: {error.msg}")
                 source = result.code
+                changed.append(name)
             case TransformSkip():
                 pass
             case TransformFailure():
                 raise CodemodError(f"{name}: {result.error}")
             case TransformExit():
                 raise CodemodError(f"{name}: interrupted")
-    return source
+    return source, tuple(changed)
 
 
 def _syntax_error(source: str) -> SyntaxError | None:

@@ -85,11 +85,14 @@ def main(
     for rewrite in failed:
         click.echo(f"{rewrite.path}: {rewrite.error}", err=True)
     for rewrite in changed:
+        codemods_named = ", ".join(rewrite.codemods)
         if check:
+            # A line above a diff's `---` header is no part of the patch, so the output still applies as one.
+            click.echo(f"{rewrite.path}: {codemods_named}")
             click.echo(rewrite.diff(), nl=False)
         else:
             rewrite.path.write_text(rewrite.after, encoding="utf-8")
-            click.echo(f"Rewrote {rewrite.path}")
+            click.echo(f"Rewrote {rewrite.path} ({codemods_named})")
     if failed:
         raise click.ClickException(f"{_files(len(failed))} could not be rewritten")
     if check and changed:
