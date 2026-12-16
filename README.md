@@ -438,9 +438,9 @@ make docs    # the documentation, into docs/_build/html
 [AGENTS.md](https://github.com/eddieland/brash/blob/main/AGENTS.md) holds the conventions.
 [Read the Docs](https://brash.readthedocs.io) builds `docs/` on every push: this README, and the API a project's
 codemod is written against. A release is a `v*` tag:
-the Publish workflow builds it, with the tag as its version, and publishes it to PyPI. The Tag workflow, run by hand,
-creates the tag on the head of `main` or a branch it is given: the next major, minor or patch version, or an exact
-tag.
+the Publish workflow builds it, with the tag as its version, and publishes it to PyPI. The Tag workflow, run by hand
+and approved in the `release` environment, creates the tag on the head of `main` or a branch it is given: the next
+major, minor or patch version, or an exact tag.
 
 ## License
 
