@@ -16,4 +16,6 @@ in :doc:`the README <index>`.
 
 .. autofunction:: brash.run.rewrite
 
+.. autofunction:: brash.run.rewrite_named
+
 .. autoexception:: brash.run.CodemodError

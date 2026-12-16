@@ -106,7 +106,7 @@ def test_a_projects_codemod_runs_on_what_brashs_own_wrote(project: Path) -> None
     stale = project / "stale.py"
     stale.write_text(BEFORE)
 
-    assert invoke(stale) == (0, f"Rewrote {stale}\n")
+    assert invoke(stale) == (0, f"Rewrote {stale} (final-constants, rename)\n")
     assert stale.read_text() == AFTER
     assert invoke("--check", stale) == (0, "")
 
@@ -351,7 +351,7 @@ def test_excluded_files_are_left_alone_found_or_named_outright_and_others_are_re
     code, output = invoke(".", "top.py", "pkg/wire/b_pb2.py")
 
     assert code == 0
-    assert output == "Rewrote pkg/c.py\nRewrote pkg/top.py\n"
+    assert output == "Rewrote pkg/c.py (final-constants)\nRewrote pkg/top.py (final-constants)\n"
     assert {name: (project / name).read_text() == BEFORE for name in names} == {
         "pkg/_generated/deep/a.py": True,
         "pkg/wire/b_pb2.py": True,
@@ -374,7 +374,7 @@ def test_exclude_holds_from_a_directory_below_the_project_and_not_for_a_file_out
     with contextlib.chdir(project / "pkg"):
         code, output = invoke("skipped.py", outside)
 
-    assert (code, output) == (0, f"Rewrote {outside}\n")
+    assert (code, output) == (0, f"Rewrote {outside} (final-constants)\n")
     assert (project / "pkg" / "skipped.py").read_text() == BEFORE
 
 
@@ -497,7 +497,11 @@ def test_per_file_ignores_turn_a_codemod_off_for_the_files_a_pattern_matches_and
     code, output = invoke(".", "tests/c_old.py")
 
     assert code == 0
-    assert output == "Rewrote pkg/b_old.py\nRewrote pkg/d.py\nRewrote tests/deep/a.py\n"
+    assert output.splitlines() == [
+        "Rewrote pkg/b_old.py (rename)",
+        "Rewrote pkg/d.py (final-constants, rename)",
+        "Rewrote tests/deep/a.py (final-constants)",
+    ]
     assert {name: (project / name).read_text() for name in expected} == expected
 
 
@@ -516,7 +520,7 @@ def test_per_file_ignores_hold_over_many_files_for_a_codemod_only_names_and_not_
     with contextlib.chdir(project / "tests"):
         code, output = invoke("--only", "rename", ".", outside)
 
-    assert (code, output) == (0, f"Rewrote {outside}\n")
+    assert (code, output) == (0, f"Rewrote {outside} (rename)\n")
     assert {path.read_text() for path in (project / "tests").iterdir()} == {BEFORE}
 
 

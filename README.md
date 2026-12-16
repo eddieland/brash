@@ -40,6 +40,21 @@ directory, `node_modules`, `site-packages`, a `venv`, or a build's output. A fil
 whatever its name, which is how a git hook runs brash on a commit's files. Neither gives a file the project
 [excludes](#configuration).
 
+Each file rewritten, or each diff `--check` prints, comes with the codemods that changed it, in the order they ran:
+
+```text
+Rewrote src/app.py (final-constants, general-params)
+```
+
+```text
+src/app.py: final-constants, general-params
+--- src/app.py
++++ src/app.py
+```
+
+Those are the names `ignore`, `per-file-ignores` and `--only` take, and that [The codemods](#the-codemods) describes.
+The line above each diff is no part of the patch, so `--check`'s output still applies with `patch -p0`.
+
 The exit code is 0 when there is nothing to report, 1 when `--check` found a file a codemod would rewrite or a file
 could not be rewritten (a syntax error, say, reported by name), and 2 for a usage error. A codemod that writes code
 that does not parse is such a failure too: the file is left as it was, and the line names the codemod.

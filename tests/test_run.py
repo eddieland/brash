@@ -14,6 +14,8 @@ from brash.registry import CODEMODS
 
 BEFORE: Final = "LIMIT = 3\n"
 AFTER: Final = "from typing import Final\n\nLIMIT: Final = 3\n"
+#: A module two codemods change: `final-constants`, then `general-params`.
+TWICE: Final = "LIMIT = 3\n\n\ndef count(items: list[int]) -> int:\n    return len(items)\n"
 
 
 def invoke(*args: object) -> tuple[int, str]:
@@ -49,7 +51,7 @@ def test_applying_rewrites_the_files_a_codemod_changes_and_no_other(tmp_path: Pa
 
     code, output = invoke(tmp_path)
 
-    assert (code, output) == (0, f"Rewrote {stale}\n")
+    assert (code, output) == (0, f"Rewrote {stale} (final-constants)\n")
     assert stale.read_text() == AFTER
     assert clean.stat().st_mtime_ns == written
 
@@ -65,6 +67,18 @@ def test_check_prints_the_diff_and_fails_and_changes_nothing(tmp_path: Path) -> 
     assert "-LIMIT = 3\n+from typing import Final\n+\n+LIMIT: Final = 3\n" in output
     assert "1 file would be rewritten; run `brash` without `--check`" in output
     assert stale.read_text() == BEFORE
+
+
+def test_check_names_the_codemods_that_changed_a_file_in_the_order_they_ran_directly_above_its_diff(
+    tmp_path: Path,
+) -> None:
+    stale = tmp_path / "stale.py"
+    stale.write_text(TWICE)
+
+    code, output = invoke("--check", tmp_path)
+
+    assert code == 1
+    assert output.splitlines()[:3] == [f"{stale}: final-constants, general-params", f"--- {stale}", f"+++ {stale}"]
 
 
 def test_check_passes_and_says_nothing_when_no_codemod_has_anything_to_do(tmp_path: Path) -> None:
@@ -221,3 +235,25 @@ def test_a_codemods_output_is_parsed_once_where_it_changed_the_module() -> None:
         run.rewrite(BEFORE, ["final-constants"])
 
     parsed.assert_called_once_with(AFTER)
+
+
+def test_a_rewrite_names_the_codemods_that_changed_the_text_and_not_one_that_ran_and_left_it_as_it_was() -> None:
+    names = ["final-constants", "unchanged", "general-params"]
+
+    after, changed = run.rewrite_named(TWICE, names, codemods=WITH_UNPARSEABLE)
+
+    assert after == run.rewrite(TWICE, names, codemods=WITH_UNPARSEABLE)
+    assert changed == ("final-constants", "general-params")
+
+
+def test_a_file_names_none_when_it_is_unchanged_or_a_codemod_failed(tmp_path: Path) -> None:
+    clean, broken = tmp_path / "clean.py", tmp_path / "broken.py"
+    clean.write_text(AFTER)
+    broken.write_text(BEFORE)
+
+    unchanged = run.rewrite_file(clean, ["final-constants", "unchanged"], WITH_UNPARSEABLE)
+    failed = run.rewrite_file(broken, ["final-constants", "unparseable"], WITH_UNPARSEABLE)
+
+    assert (unchanged.codemods, unchanged.error) == ((), None)
+    assert failed.codemods == ()
+    assert failed.error is not None
