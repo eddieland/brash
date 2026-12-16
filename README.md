@@ -41,7 +41,8 @@ whatever its name, which is how a git hook runs brash on a commit's files. Neith
 [excludes](#configuration).
 
 The exit code is 0 when there is nothing to report, 1 when `--check` found a file a codemod would rewrite or a file
-could not be rewritten (a syntax error, say, reported by name), and 2 for a usage error.
+could not be rewritten (a syntax error, say, reported by name), and 2 for a usage error. A codemod that writes code
+that does not parse is such a failure too: the file is left as it was, and the line names the codemod.
 
 Run brash before the formatter: a codemod adds an import where LibCST puts it and writes code unformatted, and
 `ruff check --select I --fix` and `ruff format` (or isort and black) then put both right. In a Makefile:
@@ -326,6 +327,10 @@ Two rules keep the check honest and quick, for your codemods as for brash's:
   alone, before anything is parsed: `final-constants` decides from the stdlib's `ast`, so a file with no constant
   left to annotate is never parsed by LibCST. A codemod without a `wants` parses every file on every lint. A codemod
   held to some files alone says which in `Command.covers(filename)`, asked before the text is read.
+
+brash parses what a codemod wrote wherever it changed a file, and a codemod whose output does not parse fails the
+run by name, with the line and the parser's message, and leaves the file as it was. A file that did not parse with
+the running Python before the codemod is not held to it.
 
 A codemod that reads one of the project's settings has them as `self.config`, a `brash.config.Config`, and answers
 in `Command.wants_in(source, config)` where `wants` would need one: `type-aliases` reads `extend-generics` so.

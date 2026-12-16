@@ -1,12 +1,15 @@
 """The codemods' runner and command line: which files they take, what `--check` reports, and what gets written."""
 
 from pathlib import Path
-from typing import Final
+from typing import Final, override
+from unittest import mock
 
+import libcst as cst
 import pytest
 from click.testing import CliRunner
 
-from brash import main, run
+from brash import main, registry, run
+from brash.command import Command
 from brash.registry import CODEMODS
 
 BEFORE: Final = "LIMIT = 3\n"
@@ -132,3 +135,89 @@ def test_every_codemod_has_a_description_and_leaves_alone_what_it_wrote(name: st
 
     assert CODEMODS[name].DESCRIPTION
     assert run.rewrite(once, [name]) == once
+
+
+class Unparseable(Command):
+    """Append an `if` with no indent to a module of `LIMIT`: LibCST writes it, and Python does not parse it."""
+
+    DESCRIPTION = "Write code that does not parse."
+
+    @classmethod
+    @override
+    def wants(cls, source: str) -> bool:
+        return "LIMIT" in source
+
+    @override
+    def transform_module_impl(self, tree: cst.Module) -> cst.Module:
+        block = cst.If(cst.Name("True"), cst.IndentedBlock([cst.SimpleStatementLine([cst.Pass()])]))
+        return tree.with_changes(body=[*tree.body, block], default_indent="")
+
+
+class Unchanged(Command):
+    """Give back the module it was given."""
+
+    DESCRIPTION = "Change nothing."
+
+
+#: brash's own codemods and the two above.
+WITH_UNPARSEABLE: Final = {**CODEMODS, "unparseable": Unparseable, "unchanged": Unchanged}
+
+
+def test_a_codemod_that_writes_code_that_does_not_parse_fails_by_name_with_the_line_and_the_reason() -> None:
+    with pytest.raises(run.CodemodError, match=r"^unparseable: wrote code that does not parse: line 3: expected an "):
+        run.rewrite("LIMIT: int = 3\n", ["unparseable"], codemods=WITH_UNPARSEABLE)
+
+
+def test_a_file_a_codemod_would_leave_unparseable_is_left_as_it_was_with_every_codemods_change(tmp_path: Path) -> None:
+    stale = tmp_path / "stale.py"
+    stale.write_text(BEFORE)
+
+    rewrite = run.rewrite_file(stale, ["final-constants", "unparseable"], WITH_UNPARSEABLE)
+
+    assert (rewrite.before, rewrite.after, rewrite.changed) == (BEFORE, BEFORE, False)
+    assert rewrite.error is not None
+    assert rewrite.error.startswith("unparseable: wrote code that does not parse: line ")
+
+
+@pytest.mark.parametrize("flags", [[], ["--check"]], ids=["apply", "check"])
+def test_the_command_leaves_such_a_file_alone_and_fails_and_rewrites_the_others(
+    tmp_path: Path,
+    flags: list[str],
+) -> None:
+    broken, other = tmp_path / "broken.py", tmp_path / "other.py"
+    broken.write_text(BEFORE)
+    other.write_text("OTHER = 3\n")
+    check = bool(flags)
+
+    with mock.patch.object(registry, "registered", autospec=True, return_value=WITH_UNPARSEABLE):
+        code, output = invoke(*flags, "--only", "final-constants", "--only", "unparseable", broken, other)
+
+    assert code == 1
+    assert f"{broken}: unparseable: wrote code that does not parse: line 5: " in output
+    assert "1 file could not be rewritten" in output
+    assert broken.read_text() == BEFORE
+    assert (f"+++ {other}" in output) is check
+    assert other.read_text() == ("OTHER = 3\n" if check else "from typing import Final\n\nOTHER: Final = 3\n")
+
+
+def test_a_module_that_did_not_parse_before_the_codemod_is_not_held_to_parse_after_it() -> None:
+    source = "LIMIT: int = 3\n"
+    with mock.patch.object(run, "_syntax_error", autospec=True, return_value=SyntaxError("newer syntax")) as parsed:
+        rewritten = run.rewrite(source, ["unparseable"], codemods=WITH_UNPARSEABLE)
+
+    assert rewritten == f"{source}if True:\npass\n"
+    assert parsed.call_args_list == [mock.call(rewritten), mock.call(source)]
+
+
+def test_no_module_is_parsed_again_where_no_codemod_changed_it() -> None:
+    with mock.patch.object(run, "_syntax_error", autospec=True) as parsed:
+        assert run.rewrite(AFTER, list(WITH_UNPARSEABLE.keys() - {"unparseable"}), codemods=WITH_UNPARSEABLE) == AFTER
+
+    parsed.assert_not_called()
+
+
+def test_a_codemods_output_is_parsed_once_where_it_changed_the_module() -> None:
+    with mock.patch.object(run, "_syntax_error", autospec=True, return_value=None) as parsed:
+        run.rewrite(BEFORE, ["final-constants"])
+
+    parsed.assert_called_once_with(AFTER)

@@ -6,6 +6,7 @@ decides whether that is a file to write or a diff to fail on.
 
 from __future__ import annotations
 
+import ast
 import difflib
 import os
 from concurrent.futures import ProcessPoolExecutor
@@ -130,7 +131,7 @@ def rewrite_file(
 
 
 class CodemodError(Exception):
-    """A codemod could not run on a module: it does not parse, or the codemod itself failed."""
+    """A codemod could not run on a module: it does not parse, or the codemod failed or wrote code that does not."""
 
 
 def rewrite(
@@ -154,7 +155,8 @@ def rewrite(
         The module's text after the last of them.
 
     Raises:
-        CodemodError: When one of them could not run.
+        CodemodError: When one of them could not run, or wrote code that does not parse where the code it was given
+            did.
     """
     settings = config or Config()
     for name in names:
@@ -164,6 +166,11 @@ def rewrite(
         result = apply(codemod(CodemodContext(filename=filename, scratch={SETTINGS: settings})), source)
         match result:
             case TransformSuccess():
+                # LibCST writes a tree's code without parsing it, so a codemod's bug would be written to every file it
+                # changes. Only changed text is parsed, and only held to it where the text it was given parsed: LibCST
+                # reads syntax newer than the running Python, and a file that worked before keeps working.
+                if result.code != source and (error := _syntax_error(result.code)) and _syntax_error(source) is None:
+                    raise CodemodError(f"{name}: wrote code that does not parse: line {error.lineno}: {error.msg}")
                 source = result.code
             case TransformSkip():
                 pass
@@ -172,6 +179,19 @@ def rewrite(
             case TransformExit():
                 raise CodemodError(f"{name}: interrupted")
     return source
+
+
+def _syntax_error(source: str) -> SyntaxError | None:
+    """Why a module's text does not parse, by the stdlib's `ast`, as the running Python reads it.
+
+    Returns:
+        The error, or None when the text parses.
+    """
+    try:
+        ast.parse(source)
+    except SyntaxError as e:
+        return e
+    return None
 
 
 def _is_python(file: Path) -> bool:
