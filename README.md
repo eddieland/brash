@@ -4,7 +4,7 @@
 [![Docs](https://readthedocs.org/projects/brash/badge/?version=latest)](https://brash.readthedocs.io)
 [![PyPI](https://img.shields.io/pypi/v/brash)](https://pypi.org/project/brash/)
 [![Python versions](https://img.shields.io/pypi/pyversions/brash)](https://pypi.org/project/brash/)
-[![License](https://img.shields.io/github/license/eddieland/brash)](LICENSE)
+[![License](https://img.shields.io/github/license/eddieland/brash)](https://github.com/eddieland/brash/blob/main/LICENSE)
 
 ![brash](https://github.com/user-attachments/assets/bf0d5df8-235d-4962-8e27-c2b6a32ae684)
 
