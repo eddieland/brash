@@ -355,8 +355,51 @@ on the class, and does not run in a project whose `target-version` is older. One
 chooses to hold, which most do not, says so as `OPT_IN = True`: it is off by default, and runs only where `select`
 or `extend-select` names it, or `--only` does.
 
-To test one, run a module's text through it: `brash.run.rewrite(source, ["no-print"], codemods={"no-print": NoPrint})`
-gives the text back rewritten, and takes the settings to run under as `config=`.
+To test one, write its cases as brash writes its own: a Markdown file with a case under each `###` heading, two
+fenced `python` blocks for a module's text before and after the codemod, or one for text it must leave as it is.
+Anything else in the file is prose. In `tests/cases/no-print.md`:
+
+````markdown
+### A call on its own line
+
+```python
+print("hello")
+x = 1
+```
+
+```python
+x = 1
+```
+
+### A call whose value is used
+
+```python
+message = print("hello")
+```
+````
+
+`brash.testing` reads the file and checks each case, which needs nothing but brash:
+
+```python
+from pathlib import Path
+
+import pytest
+from brash.testing import Case, cases, check
+
+from codemods.no_print import NoPrint
+
+CASES = cases(Path(__file__).parent / "cases" / "no-print.md")
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case.title for case in CASES])
+def test_no_print(case: Case) -> None:
+    check(case, ["no-print"], codemods={"no-print": NoPrint})
+```
+
+`check` fails with a diff where the codemod does not write the text after, changes text it must leave alone, or
+changes what it wrote on a second run, the first rule above. A test that needs more runs a module's text through it:
+`brash.run.rewrite(source, ["no-print"], codemods={"no-print": NoPrint})` gives the text back rewritten, and both take
+the settings to run under as `config=`.
 
 A rewrite to run once, such as a migration off an API, needs no entry: LibCST's own
 [`python -m libcst.tool codemod`](https://libcst.readthedocs.io/en/latest/codemods_tutorial.html) runs it, and you
