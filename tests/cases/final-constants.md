@@ -226,6 +226,16 @@ A: typing.Final = 1
 B: typing.Final[int] = 2
 ```
 
+### Final already, imported under another name
+
+```python
+from typing import ClassVar as _ClassVar, Final as _Final
+
+A: _Final = 1
+B: _Final[int] = 2
+C: _ClassVar[int] = 3
+```
+
 ### Final already quoted
 
 ```python

@@ -207,7 +207,8 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   A constant is an `UPPER_CASE` name bound once, by an assignment among the module's own statements. It leaves alone
   a lowercase name, which is how a module spells an object with state of its own (`_log`, `router`); a name bound
   again anywhere in the module (a second assignment, `+=`, `del`, a function's `global`); an object made to hold
-  state whatever its name, such as a logger or a lock; and a `TypeVar` or an explicit `TypeAlias`.
+  state whatever its name, such as a logger or a lock; and a `TypeVar` or an explicit `TypeAlias`. A constant
+  annotated `Final` already is left alone under whatever name the module imports it as (`Final as _Final`).
 - **`type-aliases`** spells an implicit type alias as a `type` statement, which ruff does only for one annotated
   `TypeAlias`: `Outcome = Literal["packed", "failed"]` becomes `type Outcome = Literal["packed", "failed"]`. An alias
   is a `CamelCase` name bound once, among the module's own statements, to a `Literal`, a generic type of the standard
