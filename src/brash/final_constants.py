@@ -10,6 +10,8 @@ It leaves alone what is not a constant, or cannot be `Final`:
 - a name the module binds again, by a second assignment, `+=`, `del`, an import, a loop, or a function's `global`;
 - an object made to hold state, whatever its name: a logger, a lock, a context variable (`STATEFUL`);
 - what the type system reads as a declaration, not a value: a `TypeVar` and its kin, and an explicit `TypeAlias`;
+- a name annotated already `Final`, `ClassVar`, or `TypeAlias`, by any name the module imports it as
+  (`from typing import Final as _Final`);
 - an assignment to several names at once, and one nested in an `if`, `try`, or `with`.
 
 Which names are constants is decided from the stdlib's syntax tree, which is quick to build, so a module with none
@@ -91,8 +93,11 @@ def constants(source: str) -> frozenset[str]:
     module = ast.parse(source)
     bindings = Bindings()
     bindings.visit(module)
+    kept = _KEPT | _aliases(module)
     return frozenset(
-        name for statement in module.body if (name := _candidate(statement)) is not None and bindings.counts[name] == 1
+        name
+        for statement in module.body
+        if (name := _candidate(statement, kept)) is not None and bindings.counts[name] == 1
     )
 
 
@@ -170,8 +175,27 @@ class Bindings(ast.NodeVisitor):
             self.counts[name] += 1
 
 
-def _candidate(statement: ast.stmt) -> str | None:
+def _aliases(module: ast.Module) -> frozenset[str]:
+    """The other names a module imports a kept annotation under: `_Final` of `from typing import Final as _Final`.
+
+    Returns:
+        The names.
+    """
+    return frozenset(
+        alias.asname
+        for node in ast.walk(module)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+        if alias.asname is not None and alias.name in _KEPT
+    )
+
+
+def _candidate(statement: ast.stmt, kept: AbstractSet[str]) -> str | None:
     """The name a module's statement assigns, when it reads as a constant to annotate.
+
+    Args:
+        statement: One of the module's own statements.
+        kept: The names of the annotations a constant keeps as they are, `Final` among them.
 
     Returns:
         The name, or None for any other statement.
@@ -187,7 +211,7 @@ def _candidate(statement: ast.stmt) -> str | None:
         return None
     if isinstance(annotation, ast.Subscript):
         annotation = annotation.value
-    if annotation is not None and last_name(annotation) in _KEPT:
+    if annotation is not None and last_name(annotation) in kept:
         return None
     if isinstance(value, ast.Call) and last_name(value.func) in STATEFUL | DECLARES:
         return None
