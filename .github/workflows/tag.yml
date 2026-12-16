@@ -1,8 +1,11 @@
 name: Tag
 
-# Run by hand, this tags the head of a branch as the next release and starts the Publish workflow on the tag. The
+# Run by hand, this tags the head of a branch as the next release and starts the release workflow on the tag. The
 # next version is the highest `vMAJOR.MINOR.PATCH` tag with one part raised, 0.0.0 where there is none yet, or the
 # exact tag typed in.
+#
+# The same file is in every eddieland repository; only RELEASE_WORKFLOW below differs, and any check a repository
+# runs on the tag before it is created.
 on:
   workflow_dispatch:
     inputs:
@@ -25,6 +28,11 @@ permissions: {}
 concurrency:
   group: ${{ github.workflow }}
 
+env:
+  # The workflow that releases a tag. A tag this workflow's token creates sends no push event, so it is started by
+  # `workflow_dispatch` on the tag, and must treat a run on a tag as the release.
+  RELEASE_WORKFLOW: publish.yml
+
 jobs:
   tag:
     runs-on: ubuntu-latest
@@ -32,7 +40,7 @@ jobs:
     permissions:
       # To create the tag.
       contents: write
-      # To start the Publish workflow: a tag this workflow's token creates sends no push event to start it.
+      # To start the release workflow on it.
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -84,7 +92,9 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$sha" --silent
           echo "Tagged \`$sha\`, the head of \`$BRANCH\`, as \`$TAG\`." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Start the Publish workflow on the tag
+      - name: Start the release workflow on the tag
         env:
           TAG: ${{ steps.choose.outputs.tag }}
-        run: gh workflow run publish.yml --ref "$TAG"
+        run: |
+          gh workflow run "$RELEASE_WORKFLOW" --ref "$TAG"
+          echo "Started \`$RELEASE_WORKFLOW\` on \`$TAG\`." >> "$GITHUB_STEP_SUMMARY"
