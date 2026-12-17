@@ -79,11 +79,15 @@ dev = [
     # Lints the GitHub workflows for security: every action pinned to a commit, triggers, token handling.
     "zizmor>=1.32.0",
 ]
-# What Read the Docs installs to build docs/, and `make docs` with it: Sphinx, Markdown pages, and the theme.
+# What Read the Docs installs to build docs/, and `make docs` with it. The extensions are the same in each eddieland
+# project's docs: Markdown pages, a copy button on code blocks, llms.txt, and OpenGraph tags for link previews.
 docs = [
     "furo",
     "myst-parser",
     "sphinx",
+    "sphinx-copybutton",
+    "sphinx-llms-txt",
+    "sphinxext-opengraph",
 ]
 
 [tool.ruff]
