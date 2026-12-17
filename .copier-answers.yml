@@ -1,0 +1,9 @@
+# Changes here are overwritten by `copier update`: answer its questions again instead.
+_commit: c95db96
+_src_path: gh:eddieland/python-template
+description: 'Codemods that hold a Python codebase to its conventions: applied by
+    your formatter step, checked by lint.'
+docs: true
+project_name: brash
+pypi: true
+python_min: '3.12'
