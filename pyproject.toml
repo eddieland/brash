@@ -186,6 +186,10 @@ line-length = 120
 tables = false
 code-blocks = false
 
+# The logo in the README is centred and sized, which Markdown cannot do.
+[tool.rumdl.MD033]
+allowed-elements = ["img", "p"]
+
 [tool.rumdl.per-file-ignores]
 # An include of AGENTS.md, not a document.
 "CLAUDE.md" = ["MD041"]

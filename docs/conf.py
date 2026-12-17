@@ -29,6 +29,7 @@ extensions = [
 # The sidebar shows the version, so a reader knows which release the page describes.
 html_theme = "furo"
 html_title = f"{project} {release}"
+html_logo = "logo.png"
 html_theme_options = {
     "source_repository": "https://github.com/eddieland/brash",
     "source_branch": "main",

@@ -6,7 +6,9 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/brash)](https://pypi.org/project/brash/)
 [![License](https://img.shields.io/github/license/eddieland/brash)](https://github.com/eddieland/brash/blob/main/LICENSE)
 
-![brash](https://github.com/user-attachments/assets/bf0d5df8-235d-4962-8e27-c2b6a32ae684)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/eddieland/brash/main/docs/logo.png" width="350" alt="brash logo"/>
+</p>
 
 Codemods that hold a Python codebase to its conventions. A linter can only report that a module constant is not
 `Final` or that a parameter is typed `list` where `Iterable` would do; brash rewrites the file. It is built on
