@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv and Python 3.12
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
           enable-cache: true
@@ -41,10 +41,6 @@ jobs:
       # Every formatter's check, every linter, the type checker, and brash on its own code.
       - name: Lint
         run: make lint
-
-      # What Read the Docs builds, where a warning is an error.
-      - name: Build the documentation
-        run: make docs
 
       # Both hooks of .pre-commit-hooks.yaml, as prek installs them from this commit, over brash's own code.
       - name: Run the git hooks
@@ -64,7 +60,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv and Python ${{ matrix.python }}
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -75,10 +71,39 @@ jobs:
       - name: Test
         run: make test
 
-  # The rulesets require only this check. It passes when every job in `needs` passes. Add each new job to `needs`.
+  # The build Read the Docs runs (.readthedocs.yaml): a warning fails it.
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Every tag: the docs show the version, which comes from the latest one.
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Build the docs
+        run: make docs
+
+  # The newest release's section of CHANGELOG.md has a date and no entry added after the tag. The check is the
+  # reusable workflow in eddieland/.github, which every eddieland repository with a CHANGELOG.md calls.
+  changelog:
+    uses: eddieland/.github/.github/workflows/changelog.yml@e1263c50ec7b095f9bbc655ec813336a7373063e # main
+    permissions:
+      contents: read
+
+  # The one check a ruleset requires: it passes only when every job above did, so a renamed or added job never leaves
+  # the required check list stale.
   ci-passed:
     if: ${{ always() }}
-    needs: [lint, test]
+    needs: [lint, test, docs, changelog]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

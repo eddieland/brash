@@ -5,4 +5,5 @@
 :hidden:
 
 api
+changelog
 :::

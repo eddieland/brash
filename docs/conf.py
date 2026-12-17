@@ -3,6 +3,7 @@
 import os
 from importlib.metadata import metadata
 from importlib.metadata import version as package_version
+from pathlib import Path
 
 project = "brash"
 author = "eddieland"
@@ -14,7 +15,7 @@ release = package_version(project).partition("+")[0]
 version = ".".join(release.split(".")[:2])
 
 extensions = [
-    # The first page is the README itself, which is Markdown.
+    # The first page is the README, and the changelog page CHANGELOG.md, both Markdown.
     "myst_parser",
     "sphinx.ext.autodoc",
     "sphinx.ext.intersphinx",
@@ -26,10 +27,11 @@ extensions = [
     "sphinxext.opengraph",
 ]
 
-# The sidebar shows the version, so a reader knows which release the page describes.
+# The sidebar shows the version, so a reader knows which release the page describes. The logo is docs/logo.png, once
+# there is one.
 html_theme = "furo"
 html_title = f"{project} {release}"
-html_logo = "logo.png"
+html_logo = "logo.png" if (Path(__file__).parent / "logo.png").exists() else None
 html_theme_options = {
     "source_repository": "https://github.com/eddieland/brash",
     "source_branch": "main",
@@ -40,7 +42,7 @@ html_theme_options = {
 # write absolute links from it. A local build uses the URL of the stable version.
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "https://brash.readthedocs.io/en/stable/")
 ogp_site_url = html_baseurl
-# The first paragraph of the README is its badges, so llms.txt takes the summary from the package metadata.
+# The README may open with a logo or badges, so llms.txt takes the summary from the package metadata.
 llms_txt_summary = metadata(project)["Summary"]
 
 intersphinx_mapping = {
@@ -51,8 +53,10 @@ intersphinx_mapping = {
 default_role = "code"
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"
+napoleon_google_docstring = True
+napoleon_numpy_docstring = False
 
-# An anchor for each README heading, so a link to a section of it resolves.
+# An anchor for each heading of the README and the changelog, so a link to a section resolves.
 myst_heading_anchors = 3
 # A `:::` directive, which rumdl leaves as it is where it would give a bare code fence a language.
 myst_enable_extensions = ["colon_fence"]

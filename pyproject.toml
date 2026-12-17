@@ -40,8 +40,10 @@ brash = "brash:main"
 
 [project.urls]
 Homepage = "https://github.com/eddieland/brash"
+Documentation = "https://brash.readthedocs.io"
 Repository = "https://github.com/eddieland/brash"
 Issues = "https://github.com/eddieland/brash/issues"
+Changelog = "https://github.com/eddieland/brash/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling", "uv-dynamic-versioning==0.14.1"]
@@ -75,7 +77,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
     # Lints and formats Markdown.
-    "rumdl>=0.3.4",
+    "rumdl>=0.3.11",
     # Lints the GitHub workflows for security: every action pinned to a commit, triggers, token handling.
     "zizmor>=1.32.0",
 ]
@@ -175,7 +177,7 @@ filterwarnings = ["error"]
 # Strict preset. Tests are a package under the repository root and import their shared helpers from `tests.helpers`.
 [tool.pyrefly]
 preset = "strict"
-project-includes = ["src", "tests"]
+project-includes = ["src", "tests", "docs"]
 search-path = ["src", "."]
 
 # Markdown: every default rule. Tables and code blocks may run past the line length: neither can be wrapped.
@@ -193,5 +195,6 @@ allowed-elements = ["img", "p"]
 [tool.rumdl.per-file-ignores]
 # An include of AGENTS.md, not a document.
 "CLAUDE.md" = ["MD041"]
-# An include of README.md, whose heading is the page's.
+# Includes of README.md and CHANGELOG.md, which Sphinx renders: the heading is theirs.
 "docs/index.md" = ["MD041"]
+"docs/changelog.md" = ["MD041"]
