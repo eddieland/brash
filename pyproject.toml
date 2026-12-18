@@ -6,7 +6,7 @@ description = "Codemods that hold a Python codebase to its conventions: applied 
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "eddieland" }]
+authors = [{ name = "Edward Jones", email = "e@eddie.land" }]
 keywords = ["codemod", "formatter", "libcst", "linter", "refactoring", "typing"]
 # The license is the `license` expression above, so no `License ::` classifier (PEP 639). Python versions are the ones
 # CI runs on.
