@@ -91,7 +91,7 @@ def main(
             click.echo(f"{rewrite.path}: {codemods_named}")
             click.echo(rewrite.diff(), nl=False)
         else:
-            rewrite.path.write_text(rewrite.after, encoding="utf-8")
+            rewrite.write()
             click.echo(f"Rewrote {rewrite.path} ({codemods_named})")
     if failed:
         raise click.ClickException(f"{_files(len(failed))} could not be rewritten")

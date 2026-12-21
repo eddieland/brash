@@ -42,6 +42,9 @@ directory, `node_modules`, `site-packages`, a `venv`, or a build's output. A fil
 whatever its name, which is how a git hook runs brash on a commit's files. Neither gives a file the project
 [excludes](#configuration).
 
+A file rewritten keeps its line endings, as its first line ends, and the encoding it declares, by a byte order mark or
+a coding comment; one that declares none is read as UTF-8.
+
 Each file rewritten, or each diff `--check` prints, comes with the codemods that changed it, in the order they ran:
 
 ```text
