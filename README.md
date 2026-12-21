@@ -35,6 +35,7 @@ brash .                                   # rewrite every Python file under the 
 brash --check .                           # change nothing: print the diff, exit 1 if there is one
 brash --only final-constants src/app.py   # one codemod, one file; give --only again for each
 brash --list                              # the codemods, brash's own and the project's
+brash - --stdin-filename src/app.py < src/app.py   # one module from stdin, rewritten onto stdout
 ```
 
 A directory gives its `.py` files and its scripts that open with a Python shebang, but nothing under a hidden
@@ -44,6 +45,12 @@ whatever its name, which is how a git hook runs brash on a commit's files. Neith
 
 A file rewritten keeps its line endings, as its first line ends, and the encoding it declares, by a byte order mark or
 a coding comment; one that declares none is read as UTF-8.
+
+`-` in place of the paths reads one module from stdin, as UTF-8, and writes it rewritten to stdout and nothing else,
+which is how an editor runs a formatter on save. `--stdin-filename` says which file it is, so the project's `exclude`
+and `per-file-ignores` apply as they would to that file: a module it excludes comes back as it went in. With
+`--check`, stdout gets the diff, as for a file, or nothing. A module that cannot be rewritten leaves stdout empty and
+the reason on stderr, so the editor keeps its buffer. The configuration is the current directory's, as for files.
 
 Each file rewritten, or each diff `--check` prints, comes with the codemods that changed it, in the order they ran:
 

@@ -3,7 +3,13 @@
 Every change a user of the package can see, by release. AGENTS.md says how to add an entry and how a release is cut.
 Releases up to 0.3.1 have no section here: their tags and the commit history record them.
 
-## 0.4.1 (unreleased)
+## 0.5.0 (unreleased)
+
+### Added
+
+- `brash -` rewrites one module read from stdin onto stdout, for an editor's format-on-save, and `--stdin-filename`
+  says which file it is, for the project's `exclude` and `per-file-ignores`
+  ([#57](https://github.com/eddieland/brash/pull/57)).
 
 ### Fixed
 
