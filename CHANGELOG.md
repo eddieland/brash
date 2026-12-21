@@ -10,6 +10,8 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
 - `brash -` rewrites one module read from stdin onto stdout, for an editor's format-on-save, and `--stdin-filename`
   says which file it is, for the project's `exclude` and `per-file-ignores`
   ([#57](https://github.com/eddieland/brash/pull/57)).
+- A `# brash: ignore[name, ...]` comment keeps one statement out of the codemods it names, or out of every one when
+  it names none, for brash's own codemods and a project's ([#58](https://github.com/eddieland/brash/pull/58)).
 
 ### Fixed
 

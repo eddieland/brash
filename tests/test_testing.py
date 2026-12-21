@@ -80,9 +80,11 @@ def test_a_heading_with_no_snippet_or_more_than_two_or_a_snippet_with_none_fails
 def test_every_case_brash_has_passes_with_its_codemod(path: Path) -> None:
     name = path.stem.removesuffix("-extend-generics")
     config = EXTENDED if name != path.stem else None
+    # `# brash: ignore`'s cases are no one codemod's, and run through every one.
+    names = list(CODEMODS) if name == "ignore" else [name]
 
     for case in cases(path):
-        check(case, [name], config=config)
+        check(case, names, config=config)
 
 
 def test_a_case_passes_where_the_codemod_writes_its_text_after_and_leaves_alone_what_it_wrote() -> None:
