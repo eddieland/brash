@@ -345,6 +345,16 @@ OTHER: Final = 1
 THIRD: Final = 1
 ```
 
+### brash's own comment that keeps a statement out of a codemod
+
+```python
+# What the limit is.
+# brash: ignore[final-constants]
+LIMIT = 3
+# brash: ignore[doc-comments]
+RETRIES: Final = 5
+```
+
 ### A shebang
 
 ```python

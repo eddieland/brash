@@ -170,6 +170,28 @@ key:
 Error: /repo/pyproject.toml: tool.brash.excludes: no such setting; there are `codemods`, `select`, `extend-select`, `ignore`, `per-file-ignores`, `target-version`, `exclude`
 ```
 
+### Leaving one statement alone
+
+`ignore` and `per-file-ignores` turn a codemod off for every file, or for a whole one. A `# brash: ignore` comment
+keeps one statement out of the codemods it names, or out of every one when it names none, and the rest of the file is
+rewritten as ever:
+
+```python
+LIMIT = 3  # brash: ignore[final-constants]
+
+
+# brash: ignore[general-params]
+def total(costs: list[float]) -> float:
+    return sum(costs)
+```
+
+The comment goes at the end of a statement's line or of a compound statement's header, or on a line of its own
+directly above the statement, with no blank line between; above a `def` or `class`, it may be below the decorators.
+The statement, and everything in it, comes out of the codemod as it went in, and an import the codemod added for it
+alone is taken out again. It holds for your project's own codemods by the names it registers them under, with no
+change to them, since brash puts the statement back after the codemod has run: a codemod that takes the comment out,
+or adds one, leaves the whole module as it was. A name in the comment that is no codemod is not reported.
+
 ## As a git hook
 
 brash is a hook for [pre-commit](https://pre-commit.com) and [prek](https://prek.j178.dev), which read the same
@@ -250,10 +272,10 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   the fields of a `@dataclass`, a `NamedTuple`, or an enum. It leaves alone a field of any other class, since a
   pydantic model's description is the docstring below its field and a `#` above one is a note kept out of the schema;
   a comment above a function, an import, or a lowercase module object; a block that holds a `#:` line already, a
-  directive to a tool (`# noqa`, `# type:`, `# fmt:`), or a section's banner; and a comment a blank line separates
-  from the name. It cannot tell what a name is from why the code is so, so a note of the second kind is written with
-  a blank line below it, or beside the value. The colon can push a line past the line length, which the lint then
-  reports.
+  directive to a tool (`# noqa`, `# type:`, `# fmt:`, `# brash:`), or a section's banner; and a comment a blank line
+  separates from the name. It cannot tell what a name is from why the code is so, so a note of the second kind is
+  written with a blank line below it, or beside the value. The colon can push a line past the line length, which the
+  lint then reports.
 - **`general-params`** widens a parameter annotated `list`, `dict`, `set`, `frozenset`, or `tuple[X, ...]` that its
   function only reads to the most general type its reads need: `def total(costs: list[float])` whose body only sums
   `costs` becomes `def total(costs: Iterable[float])`. One pass is `Iterable`, and a star is one pass: `*p` among a

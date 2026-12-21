@@ -19,8 +19,8 @@ It leaves alone:
   never a comment, so a `#` above one is a note kept out of the schema on purpose;
 - a comment above anything else: a function, a statement inside one, an import, a lowercase module object such as a
   logger;
-- a block with a `#:` line in it already, a directive to a tool (`# noqa`, `# type:`, `# fmt:`), or a section's
-  banner (`# ---- Limits ----`);
+- a block with a `#:` line in it already, a directive to a tool (`# noqa`, `# type:`, `# fmt:`, `# brash:`), or a
+  section's banner (`# ---- Limits ----`);
 - a comment a blank line separates from the name.
 
 A comment is not syntax, so which lines to rewrite is decided from the stdlib's syntax tree and the module's text, and
@@ -47,7 +47,7 @@ NAMED: Final = re.compile(r"_*[A-Z]\w*")
 ENUMS: Final = frozenset({"Enum", "Flag", "IntEnum", "IntFlag", "ReprEnum", "StrEnum"})
 #: A comment line that keeps its whole block as it is: a doc comment already, a shebang, or a directive to a tool.
 _KEPT: Final = re.compile(
-    r"#(?:[:!]|\s*(?:noqa|type|pyrefly|pyright|mypy|fmt|ruff|isort|pragma|pylint|coding)\b\s*:|\s*noqa\b)",
+    r"#(?:[:!]|\s*(?:noqa|type|pyrefly|pyright|mypy|fmt|ruff|isort|pragma|pylint|coding|brash)\b\s*:|\s*noqa\b)",
 )
 #: A section's banner: a comment that opens or closes with a rule, such as `# ---- Limits ----` or `# ====`.
 _BANNER: Final = re.compile(r"#\s*(?:[-=#*~_]{3,}.*|.*[-=#*~_]{3,}\s*$)")

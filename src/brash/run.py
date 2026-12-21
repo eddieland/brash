@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Final
 from libcst.codemod import CodemodContext, TransformExit, TransformFailure, TransformSkip, TransformSuccess
 from libcst.codemod import transform_module as apply
 
-from brash.command import SETTINGS
+from brash.command import NAME, SETTINGS
 from brash.config import Config
 from brash.registry import CODEMODS
 
@@ -233,7 +233,7 @@ def rewrite_named(
         codemod = codemods[name]
         if not codemod.covers(filename) or not codemod.wants_in(source, settings):
             continue
-        result = apply(codemod(CodemodContext(filename=filename, scratch={SETTINGS: settings})), source)
+        result = apply(codemod(CodemodContext(filename=filename, scratch={SETTINGS: settings, NAME: name})), source)
         match result:
             case TransformSuccess() if result.code == source:
                 pass

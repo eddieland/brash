@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from typing import ClassVar, Final
+from typing import TYPE_CHECKING, ClassVar, Final, override
 
 from libcst.codemod import VisitorBasedCodemodCommand
 
+from brash import ignores
 from brash.config import Config
+
+if TYPE_CHECKING:
+    import libcst as cst
 
 #: The key a run keeps the project's settings under in a codemod's `context.scratch`.
 SETTINGS: Final = "brash.config"
+#: The key a run keeps the codemod's own name under, as a project's settings and `# brash: ignore` give it.
+NAME: Final = "brash.name"
 
 
 class Command(VisitorBasedCodemodCommand):
@@ -18,6 +24,9 @@ class Command(VisitorBasedCodemodCommand):
     Parsing a module with libcst and visiting it takes a few hundred times as long as reading it, and the lint runs
     every codemod over every file. So a codemod that can tell from a module's text that it has nothing to do there
     says so in `wants`, and the file is never parsed.
+
+    A statement with a `# brash: ignore` comment that names the codemod, or names none, comes out of it as it went
+    in, whatever the codemod does: `transform_module` puts it back.
     """
 
     #: The oldest Python that runs what the codemod writes, as its major and minor version. A project whose
@@ -26,6 +35,23 @@ class Command(VisitorBasedCodemodCommand):
     #: Whether the codemod is off by default: it runs only where a project's `select` or `extend-select` names it, or
     #: `--only` does. For a convention a project chooses to hold, which most do not.
     OPT_IN: ClassVar[bool] = False
+
+    @override
+    def transform_module(self, tree: cst.Module) -> cst.Module:
+        """Rewrite a module, all but the statements a `# brash: ignore` comment keeps the codemod off.
+
+        Returns:
+            The module rewritten, with each such statement as it was, and no import the codemod added for one.
+        """
+        lifted = ignores.lift(tree)
+        rewritten = super().transform_module(lifted)
+        return ignores.restore(self.context, self.name, lifted, rewritten)
+
+    @property
+    def name(self) -> str | None:
+        """The codemod's name, as the run that gave it this module knows it, or None where it was run on its own."""
+        found: object = self.context.scratch.get(NAME)
+        return found if isinstance(found, str) else None
 
     @property
     def config(self) -> Config:
