@@ -1,14 +1,17 @@
 """Run codemods over files: find the Python under the paths given, rewrite each file's text, and say what changed.
 
-Nothing here writes a file or prints: `rewrite_all` gives back each file's text before and after, and the command line
-decides whether that is a file to write or a diff to fail on.
+Nothing here prints, and only `Rewrite.write` writes a file: `rewrite_all` gives back each file's text before and
+after, and the command line decides whether that is a file to write or a diff to fail on.
 """
 
 from __future__ import annotations
 
 import ast
 import difflib
+import io
 import os
+import re
+import tokenize
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +33,8 @@ if TYPE_CHECKING:
 PRUNED: Final = frozenset({"__pycache__", "build", "dist", "node_modules", "site-packages", "venv"})
 #: Below this many files a pool of processes costs more to start than it saves.
 _SERIAL: Final = 8
+#: The first line ending in a file's text, whichever of the three it is.
+_NEWLINE: Final = re.compile(r"\r\n|\r|\n")
 
 
 @dataclass(frozen=True)
@@ -46,6 +51,11 @@ class Rewrite:
     #: The names of the codemods that changed the file's text, in the order they ran: none when it is unchanged, or
     #: a codemod failed.
     codemods: tuple[str, ...] = ()
+    #: The encoding the file declares, by a byte order mark or a coding comment, as Python reads it: UTF-8 when it
+    #: declares none.
+    encoding: str = "utf-8"
+    #: The file's line ending, as its first line ends: `before` and `after` end every line with `\n` whatever it is.
+    newline: str = "\n"
 
     @property
     def changed(self) -> bool:
@@ -60,6 +70,11 @@ class Rewrite:
         """
         before, after = self.before.splitlines(keepends=True), self.after.splitlines(keepends=True)
         return "".join(difflib.unified_diff(before, after, str(self.path), str(self.path)))
+
+    def write(self) -> None:
+        """Write `after` over the file, in its encoding and with its line ending, whatever the platform's."""
+        with self.path.open("w", encoding=self.encoding, newline=self.newline) as stream:
+            stream.write(self.after)
 
 
 def rewrite_all(
@@ -120,18 +135,40 @@ def rewrite_file(
 ) -> Rewrite:
     """Run the codemods named over the file at `path`, without changing it, under the project's settings if given.
 
+    The file is read as Python reads it, in the encoding it declares, and every line of its text ends in a plain
+    newline: a codemod sees the same text whatever the file's encoding and line endings, and `Rewrite.write` puts
+    both back.
+
     Returns:
-        The file's text before and after, or the error that stopped a codemod.
+        The file's text before and after, or the error that stopped a codemod or kept the file from being read.
     """
     try:
-        before = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
+        before, encoding, newline = _decode(path.read_bytes())
+    except (OSError, SyntaxError, LookupError, UnicodeDecodeError) as e:
         return Rewrite(path, "", "", error=str(e))
     try:
         after, changed = rewrite_named(before, names, filename=str(path), codemods=codemods, config=config)
     except CodemodError as e:
-        return Rewrite(path, before, before, error=str(e))
-    return Rewrite(path, before, after, codemods=changed)
+        return Rewrite(path, before, before, error=str(e), encoding=encoding, newline=newline)
+    return Rewrite(path, before, after, codemods=changed, encoding=encoding, newline=newline)
+
+
+def _decode(raw: bytes) -> tuple[str, str, str]:
+    """Decode a Python file's bytes as Python does, in the encoding they declare, as Black does.
+
+    Returns:
+        The text, with a plain newline for every line ending; the encoding; and the line ending its first line has,
+        a plain newline when it has none.
+
+    Raises:
+        SyntaxError: When the file declares an encoding there is not, or declares two.
+        UnicodeDecodeError: When its bytes are not text in the encoding it declares.
+    """
+    encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
+    text = raw.decode(encoding)
+    first = _NEWLINE.search(text)
+    newline = first.group() if first else "\n"
+    return text.replace("\r\n", "\n").replace("\r", "\n"), encoding, newline
 
 
 class CodemodError(Exception):

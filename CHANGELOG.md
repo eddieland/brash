@@ -3,6 +3,14 @@
 Every change a user of the package can see, by release. AGENTS.md says how to add an entry and how a release is cut.
 Releases up to 0.3.1 have no section here: their tags and the commit history record them.
 
+## 0.4.1 (unreleased)
+
+### Fixed
+
+- A file rewritten keeps its line endings and the encoding it declares, where it was written back with the
+  platform's line endings, and a file that declares an encoding other than UTF-8 could not be read
+  ([#56](https://github.com/eddieland/brash/pull/56)).
+
 ## 0.4.0 (2026-12-17)
 
 ### Added

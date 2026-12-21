@@ -257,3 +257,70 @@ def test_a_file_names_none_when_it_is_unchanged_or_a_codemod_failed(tmp_path: Pa
     assert (unchanged.codemods, unchanged.error) == ((), None)
     assert failed.codemods == ()
     assert failed.error is not None
+
+
+def test_a_file_with_crlf_line_endings_keeps_them_on_every_line_it_is_rewritten(tmp_path: Path) -> None:
+    stale = tmp_path / "stale.py"
+    stale.write_bytes(TWICE.replace("\n", "\r\n").encode())
+
+    code, _ = invoke(tmp_path)
+
+    written = stale.read_bytes()
+    assert code == 0
+    assert written == run.rewrite(TWICE, ["final-constants", "general-params"]).replace("\n", "\r\n").encode()
+    assert written.count(b"\n") == written.count(b"\r\n")
+
+
+def test_a_file_with_lf_line_endings_is_written_with_lf_whatever_the_platform_writes(tmp_path: Path) -> None:
+    stale = tmp_path / "stale.py"
+    stale.write_bytes(BEFORE.encode())
+    opened = Path.open
+
+    with mock.patch.object(Path, "open", autospec=True, side_effect=opened) as opening:
+        run.rewrite_file(stale, ["final-constants"]).write()
+
+    assert opening.call_args.kwargs["newline"] == "\n"
+    assert stale.read_bytes() == AFTER.encode()
+
+
+def test_a_file_with_a_byte_order_mark_keeps_it(tmp_path: Path) -> None:
+    stale = tmp_path / "stale.py"
+    stale.write_bytes(b"\xef\xbb\xbf" + BEFORE.encode())
+
+    rewrite = run.rewrite_file(stale, ["final-constants"])
+    rewrite.write()
+
+    assert rewrite.before == BEFORE
+    assert stale.read_bytes() == b"\xef\xbb\xbf" + AFTER.encode()
+
+
+def test_a_file_that_declares_latin_1_is_read_and_written_back_in_it(tmp_path: Path) -> None:
+    stale = tmp_path / "stale.py"
+    source = '# -*- coding: latin-1 -*-\nLIMIT = 3\nNAME = "caf\xe9"\n'
+    stale.write_bytes(source.encode("latin-1"))
+
+    code, _ = invoke(tmp_path)
+
+    assert code == 0
+    assert stale.read_bytes() == run.rewrite(source, ["final-constants"]).encode("latin-1")
+
+
+def test_a_file_that_declares_an_encoding_there_is_not_fails_by_name(tmp_path: Path) -> None:
+    broken = tmp_path / "broken.py"
+    broken.write_bytes(b"# -*- coding: klingon -*-\nLIMIT = 3\n")
+
+    code, output = invoke(tmp_path)
+
+    assert code == 1
+    assert f"{broken}: " in output
+    assert "klingon" in output
+    assert broken.read_bytes() == b"# -*- coding: klingon -*-\nLIMIT = 3\n"
+
+
+def test_check_prints_the_same_diff_for_a_file_with_crlf_line_endings_as_with_lf(tmp_path: Path) -> None:
+    stale = tmp_path / "stale.py"
+    stale.write_bytes(BEFORE.encode())
+    lf = invoke("--check", tmp_path)
+    stale.write_bytes(BEFORE.replace("\n", "\r\n").encode())
+
+    assert invoke("--check", tmp_path) == lf
