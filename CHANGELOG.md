@@ -13,6 +13,9 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
 - An import a codemod of brash's own adds goes below a docstring of several strings, and below a `__future__` import or
   a docstring that shares its line, where it went above and the module lost its docstring or no longer compiled. A
   constant on such a line is left alone ([#63](https://github.com/eddieland/brash/pull/63)).
+- A file is left as it was, and reported, when a codemod writes a character the encoding the file declares does not
+  have, where it was emptied and the files after it were not written
+  ([#64](https://github.com/eddieland/brash/pull/64)).
 
 ## 0.5.0 (2026-12-22)
 
