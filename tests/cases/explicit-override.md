@@ -91,6 +91,40 @@ class Tagged(Named, Mapping[str, int]):
         return 1
 ```
 
+### Override imported below the method
+
+```python
+import os
+
+
+class Base:
+    def run(self) -> None: ...
+
+
+class Child(Base):
+    def run(self) -> None: ...
+
+
+from typing import override
+```
+
+```python
+import os
+from typing import override
+
+
+class Base:
+    def run(self) -> None: ...
+
+
+class Child(Base):
+    @override
+    def run(self) -> None: ...
+
+
+from typing import override
+```
+
 ### Async, with override imported already
 
 ```python

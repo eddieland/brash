@@ -104,7 +104,9 @@ class ExplicitOverride(Command):
             return tree
         self._found = found
         rewritten = tree.visit(self)
-        if _imports(ast.parse(tree.code)):
+        # An import below a method to mark binds `override` too late for the method's decorator.
+        first = min(line for line, _ in found)
+        if any(alias.lineno < first for alias in _imports(ast.parse(tree.code))):
             return rewritten
         AddImportsVisitor.add_needed_import(self.context, "typing", "override")
         return AddImportsVisitor(self.context).transform_module(rewritten)

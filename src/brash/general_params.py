@@ -145,7 +145,9 @@ class GeneralParams(Command):
         rewritten = tree.visit(self)
         module = ast.parse(tree.code)
         postponed = _postponed(module)
-        needed = sorted(set(found.values()) - _available(module, postponed=postponed))
+        available = _available(module, postponed=postponed)
+        # An import below a function binds its name too late for the function's annotations.
+        needed = sorted({name for (line, _), name in found.items() if name not in available or available[name] > line})
         if not needed:
             return rewritten
         if postponed and (block := _type_checking(rewritten)) is not None:
@@ -286,25 +288,26 @@ def _abstract_import(statement: ast.ImportFrom, alias: ast.alias) -> bool:
     return statement.module == _ABC and not statement.level and ABSTRACT.get(alias.asname or alias.name) == alias.name
 
 
-def _available(module: ast.Module, *, postponed: bool) -> frozenset[str]:
+def _available(module: ast.Module, *, postponed: bool) -> dict[str, int]:
     """The abstract types a module's annotations can name already: imported among its own statements.
 
     An import under `if TYPE_CHECKING:` counts only where the module postpones its annotations, so that nothing reads
     them as the program runs; one inside a function counts not at all.
 
     Returns:
-        The names.
+        The names, each with the line from which an annotation can name it: the first import's, or 0, for anywhere,
+        where the module postpones its annotations.
     """
     statements = [*module.body]
     if postponed:
         statements += [inner for statement in module.body if _checking_only(statement) for inner in statement.body]
-    return frozenset(
-        alias.asname or alias.name
-        for statement in statements
-        if isinstance(statement, ast.ImportFrom)
-        for alias in statement.names
-        if _abstract_import(statement, alias)
-    )
+    found: dict[str, int] = {}
+    for statement in statements:
+        if isinstance(statement, ast.ImportFrom):
+            for alias in statement.names:
+                if _abstract_import(statement, alias):
+                    found.setdefault(alias.asname or alias.name, 0 if postponed else statement.lineno)
+    return found
 
 
 def _checking_only(statement: ast.stmt) -> TypeGuard[ast.If]:
