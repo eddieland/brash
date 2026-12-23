@@ -250,7 +250,8 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   again anywhere in the module (a second assignment, `+=`, `del`, a function's `global`); an object made to hold
   state whatever its name, such as a logger or a lock; and a `TypeVar` or an explicit `TypeAlias`. A constant
   annotated `Final` already is left alone under whatever name the module imports it as (`Final as _Final`), and so is
-  one that shares a line with the module's docstring or a `__future__` import, which the import of `Final` goes below.
+  one that shares a line with the module's docstring or a `__future__` import, which the import of `Final` goes below,
+  and every constant of a module that binds `Final` to anything but `typing`'s.
 - **`type-aliases`** spells an implicit type alias as a `type` statement, which ruff does only for one annotated
   `TypeAlias`: `Outcome = Literal["packed", "failed"]` becomes `type Outcome = Literal["packed", "failed"]`. An alias
   is a `CamelCase` name bound once, among the module's own statements, to a `Literal`, a generic type of the standard

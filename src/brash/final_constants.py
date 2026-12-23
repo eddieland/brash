@@ -12,6 +12,7 @@ It leaves alone what is not a constant, or cannot be `Final`:
 - what the type system reads as a declaration, not a value: a `TypeVar` and its kin, and an explicit `TypeAlias`;
 - a name annotated already `Final`, `ClassVar`, or `TypeAlias`, by any name the module imports it as
   (`from typing import Final as _Final`);
+- every constant of a module that binds `Final` to anything but `typing`'s;
 - an assignment to several names at once, and one nested in an `if`, `try`, or `with`.
 
 Which names are constants is decided from the stdlib's syntax tree, which is quick to build, so a module with none
@@ -42,6 +43,8 @@ STATEFUL: Final = frozenset(
 DECLARES: Final = frozenset({"NewType", "ParamSpec", "TypeAliasType", "TypeVar", "TypeVarTuple", "namedtuple"})
 #: The annotations a constant keeps as they are: already final, or a declaration of another kind.
 _KEPT: Final = frozenset({"ClassVar", "Final", "TypeAlias"})
+#: The modules `Final` is imported from.
+_TYPING: Final = frozenset({"typing", "typing_extensions"})
 
 
 class FinalConstants(Command):
@@ -94,6 +97,9 @@ def constants(source: str) -> frozenset[str]:
     module = ast.parse(source)
     bindings = Bindings()
     bindings.visit(module)
+    # An import of `Final` would take the name from whatever else the module binds it to.
+    if bindings.counts["Final"] != _imports_of_final(module):
+        return frozenset()
     kept = _KEPT | _aliases(module)
     # The import of `Final` goes below the module's docstring and `__future__` imports, and a constant on a line of
     # theirs would be above it.
@@ -192,6 +198,23 @@ def _aliases(module: ast.Module) -> frozenset[str]:
         for alias in node.names
         if alias.asname is not None and alias.name in _KEPT
     )
+
+
+def _imports_of_final(module: ast.Module) -> int:
+    """How many times a module's own scope imports `Final` from `typing` or `typing_extensions`, as itself.
+
+    Returns:
+        The count, of the imports `Bindings` counts: those in an `if` or a `try`, but none in a function or a class.
+    """
+    count = 0
+    stack: list[ast.AST] = [module]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.ImportFrom) and node.module in _TYPING and not node.level:
+            count += sum((alias.asname or alias.name) == "Final" == alias.name for alias in node.names)
+        elif not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            stack.extend(ast.iter_child_nodes(node))
+    return count
 
 
 def _candidate(statement: ast.stmt, kept: AbstractSet[str]) -> str | None:

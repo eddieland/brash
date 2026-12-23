@@ -76,6 +76,28 @@ A: Final = 1
 B: Final = 2
 ```
 
+### Beside an import of Final with a fallback
+
+```python
+try:
+    from typing import Final
+except ImportError:
+    from typing_extensions import Final
+
+LIMIT = 3
+```
+
+```python
+from typing import Final
+
+try:
+    from typing import Final
+except ImportError:
+    from typing_extensions import Final
+
+LIMIT: Final = 3
+```
+
 ### Keeps comments and layout
 
 ```python
@@ -431,4 +453,32 @@ LIMIT = 3
 from __future__ import annotations; names = (
     1,
 ); LIMIT = 3
+```
+
+### Final imported from elsewhere
+
+```python
+from rounds import Final
+from typing import List
+
+LIMIT = 3
+FIRST = Final(LIMIT)
+```
+
+### Final under which another name is imported
+
+```python
+from decimal import Decimal as Final
+
+LIMIT = 3
+```
+
+### Final a class of the module
+
+```python
+class Final:
+    pass
+
+
+LIMIT = 3
 ```
