@@ -7,8 +7,8 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
 
 ### Fixed
 
-- `general-params` and `explicit-override` import a name above the code they write it in, where they took the
-  module's import of it further down as enough and the module then failed with a `NameError`
+- `general-params` and `explicit-override` leave alone a parameter or a method above the module's own import of the
+  name they would write there, where the module rewritten failed with a `NameError`
   ([#62](https://github.com/eddieland/brash/pull/62)).
 
 ## 0.5.0 (2026-12-22)

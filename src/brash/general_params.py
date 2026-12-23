@@ -145,9 +145,7 @@ class GeneralParams(Command):
         rewritten = tree.visit(self)
         module = ast.parse(tree.code)
         postponed = _postponed(module)
-        available = _available(module, postponed=postponed)
-        # An import below a function binds its name too late for the function's annotations.
-        needed = sorted({name for (line, _), name in found.items() if name not in available or available[name] > line})
+        needed = sorted(set(found.values()) - _available(module, postponed=postponed).keys())
         if not needed:
             return rewritten
         if postponed and (block := _type_checking(rewritten)) is not None:
@@ -195,6 +193,7 @@ def widened(source: str) -> dict[tuple[int, str], str]:
     bound = _bound_anywhere(module)
     subclassed = _subclassed(module)
     named = _named_as_values(module, parents)
+    available = _available(module, postponed=_postponed(module))
     found: dict[tuple[int, str], str] = {}
     for function in ast.walk(module):
         if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -203,7 +202,8 @@ def widened(source: str) -> dict[tuple[int, str], str]:
             continue
         for argument in [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]:
             abstract = _abstract(function, argument, parents, bound, source)
-            if abstract is not None and abstract not in bound:
+            # An import below the function binds the abstract type too late for the function's annotations.
+            if abstract is not None and abstract not in bound and available.get(abstract, 0) < argument.lineno:
                 found[argument.lineno, argument.arg] = abstract
     return found
 

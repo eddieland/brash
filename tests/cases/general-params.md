@@ -422,31 +422,6 @@ def copy(row: Mapping[str, str]) -> int:
     return len(dict(row))
 ```
 
-### Imported again where the module's import is below the function
-
-```python
-import os
-
-
-def total(costs: list[float]) -> float:
-    return sum(costs)
-
-
-from collections.abc import Iterable
-```
-
-```python
-import os
-from collections.abc import Iterable
-
-
-def total(costs: Iterable[float]) -> float:
-    return sum(costs)
-
-
-from collections.abc import Iterable
-```
-
 ### Named by an import below the function where annotations are postponed
 
 ```python
@@ -1639,4 +1614,17 @@ def make(options: list[str]) -> object:
 ```python
 def wrap(row: dict[str, int]) -> dict[str, dict[str, int]]:
     return {"row": row}
+```
+
+### The abstract type imported below the function
+
+```python
+import os
+
+
+def total(costs: list[float]) -> float:
+    return sum(costs)
+
+
+from collections.abc import Iterable
 ```
