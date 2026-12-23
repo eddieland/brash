@@ -220,6 +220,58 @@ class Other(Base):
 
 ## Left alone
 
+### Beside a match statement
+
+```python
+import sys
+
+LIMIT = 3
+match sys.platform:
+    case "linux":
+        pass
+```
+
+```python
+import sys
+from typing import Final
+
+LIMIT: Final = 3
+match sys.platform:
+    case "linux":
+        pass
+```
+
+### At the end of a match statement's header
+
+```python
+import sys
+
+match sys.platform:  # brash: ignore
+    case "linux":
+
+        def total(costs: list[float]) -> float:
+            return sum(costs)
+
+
+def least(costs: list[float]) -> float:
+    return min(sorted(costs))
+```
+
+```python
+import sys
+from collections.abc import Iterable
+
+match sys.platform:  # brash: ignore
+    case "linux":
+
+        def total(costs: list[float]) -> float:
+            return sum(costs)
+
+
+def least(costs: Iterable[float]) -> float:
+    return min(sorted(costs))
+```
+
 ### Alone in a module, with no import added
 
 ```python

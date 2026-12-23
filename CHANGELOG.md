@@ -16,6 +16,8 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
 - A file is left as it was, and reported, when a codemod writes a character the encoding the file declares does not
   have, where it was emptied and the files after it were not written
   ([#64](https://github.com/eddieland/brash/pull/64)).
+- A module with a `match` statement can be rewritten, where every codemod failed on it since 0.5.0
+  ([#65](https://github.com/eddieland/brash/pull/65)).
 
 ## 0.5.0 (2026-12-22)
 
