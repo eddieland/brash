@@ -3,7 +3,7 @@
 Every change a user of the package can see, by release. AGENTS.md says how to add an entry and how a release is cut.
 Releases up to 0.3.1 have no section here: their tags and the commit history record them.
 
-## 0.5.1 (unreleased)
+## 0.5.1 (2026-12-23)
 
 ### Fixed
 
