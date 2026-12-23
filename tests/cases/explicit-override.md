@@ -91,6 +91,34 @@ class Tagged(Named, Mapping[str, int]):
         return 1
 ```
 
+### Imported below a docstring of two strings
+
+```python
+"""Runs, """ "and nothing else."
+
+
+class Base:
+    def run(self) -> None: ...
+
+
+class Child(Base):
+    def run(self) -> None: ...
+```
+
+```python
+"""Runs, """ "and nothing else."
+from typing import override
+
+
+class Base:
+    def run(self) -> None: ...
+
+
+class Child(Base):
+    @override
+    def run(self) -> None: ...
+```
+
 ### Async, with override imported already
 
 ```python

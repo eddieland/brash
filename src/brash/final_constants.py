@@ -29,6 +29,7 @@ from typing import Final, override
 import libcst as cst
 from libcst.codemod.visitors import AddImportsVisitor
 
+from brash import imports
 from brash.command import Command
 
 #: A constant's name: upper case, digits, and underscores, after any leading underscores.
@@ -78,7 +79,7 @@ class FinalConstants(Command):
             for statement in tree.body
         ]
         AddImportsVisitor.add_needed_import(self.context, "typing", "Final")
-        return AddImportsVisitor(self.context).transform_module(tree.with_changes(body=body))
+        return imports.add(self.context, tree.with_changes(body=body))
 
 
 def constants(source: str) -> frozenset[str]:
@@ -94,10 +95,13 @@ def constants(source: str) -> frozenset[str]:
     bindings = Bindings()
     bindings.visit(module)
     kept = _KEPT | _aliases(module)
+    # The import of `Final` goes below the module's docstring and `__future__` imports, and a constant on a line of
+    # theirs would be above it.
+    top = imports.last_line_on_top(module)
     return frozenset(
         name
         for statement in module.body
-        if (name := _candidate(statement, kept)) is not None and bindings.counts[name] == 1
+        if statement.lineno > top and (name := _candidate(statement, kept)) is not None and bindings.counts[name] == 1
     )
 
 

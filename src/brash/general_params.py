@@ -65,6 +65,7 @@ import libcst as cst
 from libcst.codemod.visitors import AddImportsVisitor
 from libcst.metadata import CodeRange, PositionProvider
 
+from brash import imports
 from brash.command import Command
 from brash.final_constants import last_name
 
@@ -154,7 +155,7 @@ class GeneralParams(Command):
         for name in needed:
             asname = None if ABSTRACT[name] == name else name
             AddImportsVisitor.add_needed_import(self.context, _ABC, ABSTRACT[name], asname)
-        return AddImportsVisitor(self.context).transform_module(rewritten)
+        return imports.add(self.context, rewritten)
 
     @override
     def leave_Param(self, original_node: cst.Param, updated_node: cst.Param) -> cst.Param:

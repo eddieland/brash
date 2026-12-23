@@ -358,6 +358,25 @@ def merge(left: Iterable[int], right: list[int]) -> int:
     return sum(left)
 ```
 
+### Imported below a future import that shares its line
+
+```python
+from __future__ import annotations; import os
+
+
+def total(costs: list[float]) -> float:
+    return sum(costs)
+```
+
+```python
+from __future__ import annotations; import os
+from collections.abc import Iterable
+
+
+def total(costs: Iterable[float]) -> float:
+    return sum(costs)
+```
+
 ### Keeps an already-imported name
 
 ```python

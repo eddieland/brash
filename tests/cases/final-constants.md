@@ -99,6 +99,50 @@ A: Final = (
 )  # why
 ```
 
+### Imported below a docstring of two strings
+
+```python
+"""Limits, """ "and nothing else."
+LIMIT = 3
+```
+
+```python
+"""Limits, """ "and nothing else."
+from typing import Final
+
+LIMIT: Final = 3
+```
+
+### Imported below a future import that shares its line
+
+```python
+"""Limits."""
+from __future__ import annotations; import os
+LIMIT = 3
+```
+
+```python
+"""Limits."""
+from __future__ import annotations; import os
+from typing import Final
+
+LIMIT: Final = 3
+```
+
+### Imported below a docstring that shares its line with a constant
+
+```python
+"""Limits."""; FIRST = 1
+LIMIT = 3
+```
+
+```python
+"""Limits."""; FIRST = 1
+from typing import Final
+
+LIMIT: Final = 3
+```
+
 ### One line
 
 ```python
@@ -346,4 +390,16 @@ class C:
 def f() -> None:
     LIMIT = 4
     print(LIMIT)
+```
+
+### On the line of the docstring
+
+```python
+"""Limits."""; LIMIT = 3
+```
+
+### On the line of a future import
+
+```python
+from __future__ import annotations; LIMIT = 3
 ```
