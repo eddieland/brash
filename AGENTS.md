@@ -28,7 +28,8 @@ make docs                                         # the docs, as Read the Docs b
 - Work on a branch and open a pull request; never push to `main`. One concern per pull request, kept small.
 - Pull requests are squash-merged into one commit on `main`: give the pull request and its commit the same title, one a
   person can read, with a conventional commit prefix.
-- Before you open one, run `make all`. Say in it what changed, how you checked it and what you could not check.
+- Run `make all` before every push. Say in the pull request what changed, how you checked it and what you could not
+  check.
 - Open it as a draft. A fresh reviewer (an agent that did not write it) reads the diff, and its findings are settled,
   before it merges. Leave merging to the maintainer unless they say otherwise.
 - Record in the repository what a future session needs (a decision, a trap, a measurement): nothing else is kept.
