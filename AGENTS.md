@@ -26,9 +26,10 @@ make docs                                         # the docs, as Read the Docs b
 ## How to work
 
 - Work on a branch and open a pull request; never push to `main`. One concern per pull request, kept small.
-- Pull requests are squash-merged, so the title becomes the commit on `main`: write one a person can read, with a
-  conventional commit prefix.
-- Before you open one, run `make all`. Say in it what changed, how you checked it and what you could not check.
+- Pull requests are squash-merged into one commit on `main`: give the pull request and its commit the same title, one a
+  person can read, with a conventional commit prefix.
+- Run `make all` before every push. Say in the pull request what changed, how you checked it and what you could not
+  check.
 - Open it as a draft. A fresh reviewer (an agent that did not write it) reads the diff, and its findings are settled,
   before it merges. Leave merging to the maintainer unless they say otherwise.
 - Record in the repository what a future session needs (a decision, a trap, a measurement): nothing else is kept.
@@ -48,11 +49,11 @@ make docs                                         # the docs, as Read the Docs b
 - Fix the code, not the rule: opt out of a lint rule with a commented `ignore` entry or a `noqa` with a code, and never
   narrow `select`.
 - Maximum line length is 120 characters, for every file type; only a long URL, a Markdown table or a code block may
-  pass it. Do not reflow existing text to fill it.
+  pass it. The lint checks Python and Markdown only. Do not reflow existing text to fill it.
 - A parameter takes the most general type its body needs (`Iterable`, `Collection`, `Sequence`, `Mapping`,
   `AbstractSet`); a return keeps the concrete type it builds.
 - brash turns a comment directly above a constant or field into a `#:` doc comment, which says what the name is. A note
-  on why the code is so stays a plain `#`, with a blank line below it.
+  on why the code is so stays a plain `#`, with a blank line below it or beside the value.
 - A frozen dataclass holds no mutable collection type. No global mutable state.
 - Modules are in newspaper order: the docstring, what Python needs at import time, the public names, most important
   first, then the private helpers, each below the first function that calls it.
@@ -90,6 +91,7 @@ make docs                                         # the docs, as Read the Docs b
 - A codemod here decides from the module's text and syntax alone, so it works in any project: it never imports or runs
   the code it rewrites, and reads nothing but that module. One that reads a project's own files is that project's,
   registered in its `pyproject.toml`.
+- `README.md` describes what changed, where it describes that part, and `CHANGELOG.md` has its entry.
 - A setting of `[tool.brash]` is a field of `brash.config.Config`.
 - Runtime dependencies are `click`, `libcst` and `pydantic`. A fourth makes every project that installs brash install it
   too.
@@ -108,9 +110,11 @@ make docs                                         # the docs, as Read the Docs b
 - Every test directory has an `__init__.py`, so the tests import `tests.helpers`. A test module imports from no
   other test module.
 - A test waits on a condition, never on time.
-- `README.md` describes what changed, where it describes that part, and `CHANGELOG.md` has its entry.
 
 ## Where to look
 
 - `README.md`, "Adding a codemod to brash": the steps, in order, before you write one.
 - `IDEAS.md`: codemods proposed, measured and turned down. Read it before you propose one, or widen one that exists.
+  Never build a Shelved idea without the fact its "Reopen if" names, or a Rejected one. Do not settle a maintainer's
+  decision by building: ask, or build the smaller form and say so in the pull request. Tick a step in the pull request
+  that does it.
