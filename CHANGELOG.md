@@ -18,6 +18,8 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
   ([#64](https://github.com/eddieland/brash/pull/64)).
 - A module with a `match` statement can be rewritten, where every codemod failed on it since 0.5.0
   ([#65](https://github.com/eddieland/brash/pull/65)).
+- `doc-comments` leaves alone a script's inline metadata (`# /// script`), which no tool read once rewritten, and
+  directives to flake8 and Cython ([#66](https://github.com/eddieland/brash/pull/66)).
 
 ## 0.5.0 (2026-12-22)
 

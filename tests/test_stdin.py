@@ -47,6 +47,15 @@ def test_a_module_from_stdin_is_rewritten_onto_stdout_and_no_file_is_touched(pro
     assert (project / "app.py").read_text() == BEFORE
 
 
+def test_a_scripts_inline_metadata_with_crlf_line_endings_comes_back_as_it_went_in(project: Path) -> None:
+    del project
+    source = b'# /// script\r\n# dependencies = ["click"]\r\n# ///\r\nLIMIT = 3\r\n'
+
+    result = CliRunner().invoke(main, ["-", "--only", "doc-comments"], input=source)
+
+    assert (result.exit_code, result.stdout_bytes) == (0, source)
+
+
 def test_a_module_no_codemod_changes_comes_back_as_it_went_in(project: Path) -> None:
     del project
     result = invoke("-", stdin=AFTER)

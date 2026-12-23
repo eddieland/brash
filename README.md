@@ -274,10 +274,10 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   the fields of a `@dataclass`, a `NamedTuple`, or an enum. It leaves alone a field of any other class, since a
   pydantic model's description is the docstring below its field and a `#` above one is a note kept out of the schema;
   a comment above a function, an import, or a lowercase module object; a block that holds a `#:` line already, a
-  directive to a tool (`# noqa`, `# type:`, `# fmt:`, `# brash:`), or a section's banner; and a comment a blank line
-  separates from the name. It cannot tell what a name is from why the code is so, so a note of the second kind is
-  written with a blank line below it, or beside the value. The colon can push a line past the line length, which the
-  lint then reports.
+  directive to a tool (`# noqa`, `# type:`, `# fmt:`, `# brash:`), a script's inline metadata (`# /// script`), or a
+  section's banner; and a comment a blank line separates from the name. It cannot tell what a name is from why the
+  code is so, so a note of the second kind is written with a blank line below it, or beside the value. The colon can
+  push a line past the line length, which the lint then reports.
 - **`general-params`** widens a parameter annotated `list`, `dict`, `set`, `frozenset`, or `tuple[X, ...]` that its
   function only reads to the most general type its reads need: `def total(costs: list[float])` whose body only sums
   `costs` becomes `def total(costs: Iterable[float])`. One pass is `Iterable`, and a star is one pass: `*p` among a

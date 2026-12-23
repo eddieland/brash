@@ -19,8 +19,8 @@ It leaves alone:
   never a comment, so a `#` above one is a note kept out of the schema on purpose;
 - a comment above anything else: a function, a statement inside one, an import, a lowercase module object such as a
   logger;
-- a block with a `#:` line in it already, a directive to a tool (`# noqa`, `# type:`, `# fmt:`, `# brash:`), or a
-  section's banner (`# ---- Limits ----`);
+- a block with a `#:` line in it already, a directive to a tool (`# noqa`, `# type:`, `# fmt:`, `# brash:`), a
+  script's inline metadata (`# /// script`), or a section's banner (`# ---- Limits ----`);
 - a comment a blank line separates from the name.
 
 A comment is not syntax, so which lines to rewrite is decided from the stdlib's syntax tree and the module's text, and
@@ -45,9 +45,12 @@ if TYPE_CHECKING:
 NAMED: Final = re.compile(r"_*[A-Z]\w*")
 #: The base classes that make a class an enum, by their last names.
 ENUMS: Final = frozenset({"Enum", "Flag", "IntEnum", "IntFlag", "ReprEnum", "StrEnum"})
-#: A comment line that keeps its whole block as it is: a doc comment already, a shebang, or a directive to a tool.
+#: A comment line that keeps its whole block as it is: a doc comment already, a shebang, a directive to a tool, or the
+#: first line of a script's inline metadata, `# /// script`, from which a tool reads what the script depends on. A
+#: module from stdin comes with its own line endings, so that line can end in a carriage return.
 _KEPT: Final = re.compile(
-    r"#(?:[:!]|\s*(?:noqa|type|pyrefly|pyright|mypy|fmt|ruff|isort|pragma|pylint|coding|brash)\b\s*:|\s*noqa\b)",
+    r"#(?:[:!]|\s*(?:noqa|type|pyrefly|pyright|mypy|fmt|ruff|isort|pragma|pylint|coding|brash|flake8|cython|distutils)"
+    r"\b\s*:|\s*noqa\b| /// [a-zA-Z0-9-]+\r?$)",
 )
 #: A section's banner: a comment that opens or closes with a rule, such as `# ---- Limits ----` or `# ====`.
 _BANNER: Final = re.compile(r"#\s*(?:[-=#*~_]{3,}.*|.*[-=#*~_]{3,}\s*$)")
