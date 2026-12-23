@@ -296,7 +296,8 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   function the module names other than to call it (`typer.run(main)`, `Thread(target=self.run)`), since what takes the
   function may read its annotations as the program runs, and a method of a class with a base, or of one the module
   derives another class from, which may override or be overridden. The import
-  goes under `if TYPE_CHECKING:` where the module has that block and postpones its annotations.
+  goes under `if TYPE_CHECKING:` where the module has that block and postpones its annotations. A parameter above the
+  module's own import of the abstract type is left alone too, unless the module postpones its annotations.
 - **`empty-collections`** annotates an empty `[]`, `{}`, or `set()` that a function fills, which a strict pyright
   reports as partly unknown and no tool annotates: `found = []` that a function annotated `-> list[Path]` returns
   becomes `found: list[Path] = []`. The type comes from the return annotation, where the name is returned under its
@@ -316,8 +317,8 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   overrides when such a base, directly or through its own, defines it once. So most overrides, of a base imported
   from elsewhere, are not marked. It leaves alone a method with a decorator, one its class binds again, `__init__` and
   `__new__`, one with an unannotated parameter, whose type pyrefly would then take from the base's, and one with a
-  checker's or a lint's directive on or above its header, and a module with a star import or another binding of
-  `override`. `typing.override` is Python 3.12's, so it does not run where the
+  checker's or a lint's directive on or above its header, one above the module's own import of `override`, and a module
+  with a star import or another binding of `override`. `typing.override` is Python 3.12's, so it does not run where the
   [`target-version`](#configuration) is older.
 
 Each is opinionated, and each is conservative: where it cannot be sure a rewrite is right, it leaves the code alone

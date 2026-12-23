@@ -145,7 +145,7 @@ class GeneralParams(Command):
         rewritten = tree.visit(self)
         module = ast.parse(tree.code)
         postponed = _postponed(module)
-        needed = sorted(set(found.values()) - _available(module, postponed=postponed))
+        needed = sorted(set(found.values()) - _available(module, postponed=postponed).keys())
         if not needed:
             return rewritten
         if postponed and (block := _type_checking(rewritten)) is not None:
@@ -193,6 +193,7 @@ def widened(source: str) -> dict[tuple[int, str], str]:
     bound = _bound_anywhere(module)
     subclassed = _subclassed(module)
     named = _named_as_values(module, parents)
+    available = _available(module, postponed=_postponed(module))
     found: dict[tuple[int, str], str] = {}
     for function in ast.walk(module):
         if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -201,7 +202,8 @@ def widened(source: str) -> dict[tuple[int, str], str]:
             continue
         for argument in [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]:
             abstract = _abstract(function, argument, parents, bound, source)
-            if abstract is not None and abstract not in bound:
+            # An import below the function binds the abstract type too late for the function's annotations.
+            if abstract is not None and abstract not in bound and available.get(abstract, 0) < argument.lineno:
                 found[argument.lineno, argument.arg] = abstract
     return found
 
@@ -286,25 +288,26 @@ def _abstract_import(statement: ast.ImportFrom, alias: ast.alias) -> bool:
     return statement.module == _ABC and not statement.level and ABSTRACT.get(alias.asname or alias.name) == alias.name
 
 
-def _available(module: ast.Module, *, postponed: bool) -> frozenset[str]:
+def _available(module: ast.Module, *, postponed: bool) -> dict[str, int]:
     """The abstract types a module's annotations can name already: imported among its own statements.
 
     An import under `if TYPE_CHECKING:` counts only where the module postpones its annotations, so that nothing reads
     them as the program runs; one inside a function counts not at all.
 
     Returns:
-        The names.
+        The names, each with the line from which an annotation can name it: the first import's, or 0, for anywhere,
+        where the module postpones its annotations.
     """
     statements = [*module.body]
     if postponed:
         statements += [inner for statement in module.body if _checking_only(statement) for inner in statement.body]
-    return frozenset(
-        alias.asname or alias.name
-        for statement in statements
-        if isinstance(statement, ast.ImportFrom)
-        for alias in statement.names
-        if _abstract_import(statement, alias)
-    )
+    found: dict[str, int] = {}
+    for statement in statements:
+        if isinstance(statement, ast.ImportFrom):
+            for alias in statement.names:
+                if _abstract_import(statement, alias):
+                    found.setdefault(alias.asname or alias.name, 0 if postponed else statement.lineno)
+    return found
 
 
 def _checking_only(statement: ast.stmt) -> TypeGuard[ast.If]:

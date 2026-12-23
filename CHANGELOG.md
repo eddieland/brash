@@ -3,6 +3,14 @@
 Every change a user of the package can see, by release. AGENTS.md says how to add an entry and how a release is cut.
 Releases up to 0.3.1 have no section here: their tags and the commit history record them.
 
+## 0.5.1 (unreleased)
+
+### Fixed
+
+- `general-params` and `explicit-override` leave alone a parameter or a method above the module's own import of the
+  name they would write there, where the module rewritten failed with a `NameError`
+  ([#62](https://github.com/eddieland/brash/pull/62)).
+
 ## 0.5.0 (2026-12-22)
 
 ### Added

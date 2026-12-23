@@ -374,3 +374,20 @@ class Child(Base):
 
     def run(self) -> None: ...
 ```
+
+### Override imported below the method
+
+```python
+import os
+
+
+class Base:
+    def run(self) -> None: ...
+
+
+class Child(Base):
+    def run(self) -> None: ...
+
+
+from typing import override
+```

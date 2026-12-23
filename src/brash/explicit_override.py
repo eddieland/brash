@@ -136,6 +136,8 @@ def overrides(source: str) -> frozenset[tuple[int, str]]:
     if not _marks(module):
         return frozenset()
     lines = source.splitlines()
+    # An import below a method binds `override` too late for the method's decorator.
+    imported = min((statement.lineno for statement in _imports(module)), default=0)
     bound = _bindings([module], nested=True)
     classes = {
         statement.name: statement
@@ -143,7 +145,10 @@ def overrides(source: str) -> frozenset[tuple[int, str]]:
         if isinstance(statement, ast.ClassDef) and bound.get(statement.name) == 1
     }
     return frozenset(
-        (method.lineno, method.name) for derived in classes.values() for method in _overriding(derived, classes, lines)
+        (method.lineno, method.name)
+        for derived in classes.values()
+        for method in _overriding(derived, classes, lines)
+        if method.lineno > imported
     )
 
 
