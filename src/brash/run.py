@@ -72,7 +72,13 @@ class Rewrite:
         return "".join(difflib.unified_diff(before, after, str(self.path), str(self.path)))
 
     def write(self) -> None:
-        """Write `after` over the file, in its encoding and with its line ending, whatever the platform's."""
+        """Write `after` over the file, in its encoding and with its line ending, whatever the platform's.
+
+        Raises:
+            UnicodeEncodeError: When the encoding has no bytes for some of the text, before the file is touched.
+        """
+        # Opening the file empties it, so text its encoding refuses is refused first.
+        self.after.encode(self.encoding)
         with self.path.open("w", encoding=self.encoding, newline=self.newline) as stream:
             stream.write(self.after)
 
@@ -148,8 +154,13 @@ def rewrite_file(
         return Rewrite(path, "", "", error=str(e))
     try:
         after, changed = rewrite_named(before, names, filename=str(path), codemods=codemods, config=config)
+        if after != before:
+            after.encode(encoding)
     except CodemodError as e:
         return Rewrite(path, before, before, error=str(e), encoding=encoding, newline=newline)
+    except UnicodeEncodeError as e:
+        error = f"a codemod wrote a character the file's encoding does not have: {e}"
+        return Rewrite(path, before, before, error=error, encoding=encoding, newline=newline)
     return Rewrite(path, before, after, codemods=changed, encoding=encoding, newline=newline)
 
 

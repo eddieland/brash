@@ -1,5 +1,6 @@
 """The codemods' runner and command line: which files they take, what `--check` reports, and what gets written."""
 
+from collections.abc import Collection
 from pathlib import Path
 from typing import Final, override
 from unittest import mock
@@ -303,6 +304,46 @@ def test_a_file_that_declares_latin_1_is_read_and_written_back_in_it(tmp_path: P
 
     assert code == 0
     assert stale.read_bytes() == run.rewrite(source, ["final-constants"]).encode("latin-1")
+
+
+class Dash(Command):
+    """Write `--` in a string as a dash, which Latin-1 does not have."""
+
+    DESCRIPTION = "Write `--` as a dash."
+
+    @override
+    def leave_SimpleString(self, original_node: cst.SimpleString, updated_node: cst.SimpleString) -> cst.SimpleString:
+        return updated_node.with_changes(value=updated_node.value.replace("--", "\N{EM DASH}"))
+
+
+@pytest.mark.parametrize("flags", [[], ["--check"]], ids=["apply", "check"])
+def test_a_file_whose_encoding_lacks_a_character_a_codemod_wrote_is_left_as_it_was_and_the_others_are_rewritten(
+    tmp_path: Path,
+    flags: Collection[str],
+) -> None:
+    latin, other = tmp_path / "latin.py", tmp_path / "other.py"
+    source = b'# coding: latin-1\nNAME = "caf\xe9 -- bar"\n'
+    latin.write_bytes(source)
+    other.write_text('NAME = "a -- b"\n', encoding="utf-8")
+
+    with mock.patch.object(registry, "registered", autospec=True, return_value={**CODEMODS, "dash": Dash}):
+        code, output = invoke(*flags, "--only", "dash", latin, other)
+
+    assert code == 1
+    assert f"{latin}: a codemod wrote a character the file's encoding does not have: 'latin-1' codec " in output
+    assert "1 file could not be rewritten" in output
+    assert latin.read_bytes() == source
+    assert other.read_text(encoding="utf-8") == ('NAME = "a -- b"\n' if flags else 'NAME = "a \N{EM DASH} b"\n')
+
+
+def test_a_file_is_not_emptied_by_a_write_its_encoding_refuses(tmp_path: Path) -> None:
+    kept = tmp_path / "kept.py"
+    kept.write_text(BEFORE)
+
+    with pytest.raises(UnicodeEncodeError):
+        run.Rewrite(kept, BEFORE, "\N{EM DASH}\n", encoding="latin-1").write()
+
+    assert kept.read_text() == BEFORE
 
 
 def test_a_file_that_declares_an_encoding_there_is_not_fails_by_name(tmp_path: Path) -> None:

@@ -69,7 +69,8 @@ The line above each diff is no part of the patch, so `--check`'s output still ap
 
 The exit code is 0 when there is nothing to report, 1 when `--check` found a file a codemod would rewrite or a file
 could not be rewritten (a syntax error, say, reported by name), and 2 for a usage error. A codemod that writes code
-that does not parse is such a failure too: the file is left as it was, and the line names the codemod.
+that does not parse is such a failure too: the file is left as it was, and the line names the codemod. So is one that
+writes a character the encoding the file declares does not have, though the line names no codemod.
 
 Run brash before the formatter: a codemod adds an import where LibCST puts it and writes code unformatted, and
 `ruff check --select I --fix` and `ruff format` (or isort and black) then put both right. In a Makefile:
