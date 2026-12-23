@@ -214,6 +214,9 @@ def _comments(statement: _Statement) -> list[str]:
     found: list[str] = []
     if isinstance(statement, cst.SimpleStatementLine):
         found.extend(_comment(statement.trailing_whitespace))
+    elif isinstance(statement, cst.Match):
+        # Its body is a list of cases, where every other compound statement has a block.
+        found.extend(_comment(statement.whitespace_after_colon))
     else:
         body = statement.body
         if isinstance(body, cst.IndentedBlock):
