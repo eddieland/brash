@@ -56,6 +56,15 @@ def test_a_scripts_inline_metadata_with_crlf_line_endings_comes_back_as_it_went_
     assert (result.exit_code, result.stdout_bytes) == (0, source)
 
 
+def test_a_module_is_written_as_utf_8_whatever_the_locale(project: Path) -> None:
+    del project
+    source = 'LIMIT = 3\nNAME = "caf\N{LATIN SMALL LETTER E WITH ACUTE} \N{SNOWMAN}"\n'
+
+    result = CliRunner(charset="cp1252").invoke(main, ["-", "--only", "general-params"], input=source.encode())
+
+    assert (result.exit_code, result.stdout_bytes) == (0, source.encode())
+
+
 def test_a_module_no_codemod_changes_comes_back_as_it_went_in(project: Path) -> None:
     del project
     result = invoke("-", stdin=AFTER)

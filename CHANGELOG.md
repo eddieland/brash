@@ -22,6 +22,8 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
   directives to flake8 and Cython ([#66](https://github.com/eddieland/brash/pull/66)).
 - `final-constants` leaves alone a module that binds `Final` to anything but `typing`'s, where the import it added took
   the name over ([#67](https://github.com/eddieland/brash/pull/67)).
+- `brash -` writes the module as UTF-8 whatever the locale, where an editor got other bytes than it gave when stdout had
+  another encoding ([#67](https://github.com/eddieland/brash/pull/67)).
 
 ## 0.5.0 (2026-12-22)
 
