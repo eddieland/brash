@@ -193,8 +193,6 @@ code-blocks = false
 allowed-elements = ["img", "p"]
 
 [tool.rumdl.per-file-ignores]
-# An include of AGENTS.md, not a document.
-"CLAUDE.md" = ["MD041"]
 # Includes of README.md and CHANGELOG.md, which Sphinx renders: the heading is theirs.
 "docs/index.md" = ["MD041"]
 "docs/changelog.md" = ["MD041"]
