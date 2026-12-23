@@ -146,9 +146,10 @@ def _rewrite_stdin(
 ) -> None:
     """Rewrite the module read from stdin onto stdout, or with `check`, print the diff, as for a file.
 
-    The module is read as UTF-8. The file it is, when named, decides as a file's path does which codemods run, and
-    whether any does. Nothing else goes to stdout, so an editor can take what does as the module, and when the module
-    cannot be read or rewritten, nothing goes there at all: the reason goes to stderr, and the exit code is 1.
+    The module is read and written as UTF-8, whatever the locale. The file it is, when named, decides as a file's path
+    does which codemods run, and whether any does. Nothing else goes to stdout, so an editor can take what does as the
+    module, and when the module cannot be read or rewritten, nothing goes there at all: the reason goes to stderr, and
+    the exit code is 1.
 
     Raises:
         click.ClickException: With `check`, when a codemod would rewrite the module.
@@ -177,7 +178,8 @@ def _rewrite_stdin(
         click.echo(f"{label}: {e}", err=True)
         raise click.exceptions.Exit(1) from e
     if not check:
-        click.echo(after, nl=False)
+        # As bytes: text would be written in the locale's encoding, and with the platform's line endings.
+        click.echo(after.encode("utf-8"), nl=False)
         return
     rewrite = run.Rewrite(label, source, after, codemods=changed)
     if rewrite.changed:
