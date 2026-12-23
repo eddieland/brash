@@ -143,6 +143,20 @@ from typing import Final
 LIMIT: Final = 3
 ```
 
+### Imported above a first string that is no docstring
+
+```python
+b"Limits."; FIRST = 1
+LIMIT = 3
+```
+
+```python
+from typing import Final
+
+b"Limits."; FIRST: Final = 1
+LIMIT: Final = 3
+```
+
 ### One line
 
 ```python
@@ -402,4 +416,19 @@ def f() -> None:
 
 ```python
 from __future__ import annotations; LIMIT = 3
+```
+
+### Joined to the line of the docstring by a backslash
+
+```python
+"""Limits."""; \
+LIMIT = 3
+```
+
+### After a value of several lines on the line of a future import
+
+```python
+from __future__ import annotations; names = (
+    1,
+); LIMIT = 3
 ```

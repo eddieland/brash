@@ -97,7 +97,7 @@ def constants(source: str) -> frozenset[str]:
     kept = _KEPT | _aliases(module)
     # The import of `Final` goes below the module's docstring and `__future__` imports, and a constant on a line of
     # theirs would be above it.
-    top = imports.last_line_on_top(module)
+    top = imports.last_line_on_top(module, source)
     return frozenset(
         name
         for statement in module.body

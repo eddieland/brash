@@ -34,21 +34,27 @@ def add(context: CodemodContext, tree: cst.Module) -> cst.Module:
     return below.with_changes(body=[*tree.body[:top], *below.body])
 
 
-def last_line_on_top(module: ast.Module) -> int:
+def last_line_on_top(module: ast.Module, source: str) -> int:
     """The last line that `add` puts no import above: the end of the docstring and the `__future__` imports.
 
+    Args:
+        module: The module's syntax tree.
+        source: Its text, where a backslash joins a line to the next.
+
     Returns:
-        The line's number, or 0 for a module with neither.
+        The line's number, with what shares a line with one of them counted, or 0 for a module with neither.
     """
-    return max(
-        (
-            statement.end_lineno or statement.lineno
-            for index, statement in enumerate(module.body)
-            if (index == 0 and ast.get_docstring(module, clean=False) is not None)
-            or (isinstance(statement, ast.ImportFrom) and statement.module == "__future__" and not statement.level)
-        ),
-        default=0,
-    )
+    lines = source.split("\n")
+    documented = ast.get_docstring(module, clean=False) is not None
+    last = 0
+    for index, statement in enumerate(module.body):
+        future = isinstance(statement, ast.ImportFrom) and statement.module == "__future__" and not statement.level
+        if not (future or (index == 0 and documented) or statement.lineno <= last):
+            break
+        last = statement.end_lineno or statement.lineno
+        while last < len(lines) and lines[last - 1].rstrip("\r").endswith("\\"):
+            last += 1
+    return last
 
 
 def _stays_on_top(statement: cst.BaseStatement, *, first: bool) -> bool:
@@ -60,7 +66,10 @@ def _stays_on_top(statement: cst.BaseStatement, *, first: bool) -> bool:
     if not isinstance(statement, cst.SimpleStatementLine):
         return False
     match statement.body:
-        case [cst.Expr(value=cst.SimpleString() | cst.ConcatenatedString()), *_] if first:
+        case [cst.Expr(value=cst.SimpleString() | cst.ConcatenatedString() as text), *_] if first and isinstance(
+            text.evaluated_value,
+            str,
+        ):
             return True
         case small:
             return any(
