@@ -10,6 +10,9 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
 - `general-params` and `explicit-override` leave alone a parameter or a method above the module's own import of the
   name they would write there, where the module rewritten failed with a `NameError`
   ([#62](https://github.com/eddieland/brash/pull/62)).
+- An import a codemod of brash's own adds goes below a docstring of several strings, and below a `__future__` import or
+  a docstring that shares its line, where it went above and the module lost its docstring or no longer compiled. A
+  constant on such a line is left alone ([#63](https://github.com/eddieland/brash/pull/63)).
 
 ## 0.5.0 (2026-12-22)
 
