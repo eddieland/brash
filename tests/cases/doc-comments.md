@@ -355,6 +355,27 @@ LIMIT = 3
 RETRIES: Final = 5
 ```
 
+### A directive to flake8 or Cython
+
+```python
+# flake8: noqa
+LIMIT = 3
+# cython: boundscheck=False
+TOTAL = 4
+# distutils: language=c++
+NAMES = ()
+```
+
+### A script's inline metadata
+
+```python
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["click"]
+# ///
+LIMIT = 3
+```
+
 ### A shebang
 
 ```python
