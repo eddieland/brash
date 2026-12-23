@@ -24,6 +24,10 @@ Releases up to 0.3.1 have no section here: their tags and the commit history rec
   the name over ([#67](https://github.com/eddieland/brash/pull/67)).
 - `brash -` writes the module as UTF-8 whatever the locale, where an editor got other bytes than it gave when stdout had
   another encoding ([#67](https://github.com/eddieland/brash/pull/67)).
+- `type-aliases` leaves alone an alias in annotations the program may read as it runs: those of a function with a
+  decorator or named as a value, and of the fields of a class with a base or a decorator, but for a few known not to
+  read them. `singledispatch` and SQLAlchemy raised on it, and pydantic wrote another JSON schema
+  ([#67](https://github.com/eddieland/brash/pull/67)).
 
 ## 0.5.0 (2026-12-22)
 

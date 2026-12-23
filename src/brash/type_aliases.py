@@ -14,6 +14,10 @@ kept to where that cannot show. It leaves alone:
 - a name the module reads outside an annotation: passed to `get_args`, `isinstance`, or any other call, subscripted,
   called, subclassed, or assigned to another name. A read inside another alias this codemod rewrites, or inside a
   `type` statement, is not one, since neither is evaluated until asked for;
+- a name in the annotations, quoted or not, of a function with a decorator or one the module names other than to call
+  it, or of the fields of a class with a base or a decorator, but for the few decorators and bases known not to read
+  them (`_FUNCTION_DECORATORS`, `_CLASS_DECORATORS`, `_BASES`). `singledispatch` and SQLAlchemy's `relationship` raise
+  on a `TypeAliasType`, and pydantic writes another JSON schema for one;
 - an `Annotated[...]` alias, whose metadata frameworks read at run time, and a subscript of anything else that is
   not the standard library's (`Table[Row]`, `np.ndarray[int]`), which may be no type at all. A project names its
   own generic types, and those of the libraries it uses, in its `extend-generics`, each as its module and its name
@@ -73,6 +77,17 @@ HEADS: Final = GENERICS | {"Literal"}
 UNIONS: Final = frozenset({"Optional", "Union"})
 #: The builtin types whose presence in a union says it is a union of types, not arithmetic on values.
 BUILTINS: Final = frozenset({"bool", "bytes", "complex", "dict", "float", "int", "list", "object", "set", "str"})
+#: The decorators that read no annotation of the function they are given, by their last names.
+_FUNCTION_DECORATORS: Final = frozenset(
+    {"abstractmethod", "asynccontextmanager", "cache", "cached_property", "classmethod", "contextmanager", "fixture"}
+    | {"getter", "lru_cache", "overload", "override", "property", "setter", "singledispatch", "singledispatchmethod"}
+    | {"staticmethod", "wraps"},
+)
+#: The decorators and the bases that do nothing with the type of a class's field, by their last names.
+_CLASS_DECORATORS: Final = frozenset({"dataclass", "final", "runtime_checkable", "total_ordering"})
+_BASES: Final = frozenset({"ABC", "Generic", "NamedTuple", "Protocol", "TypedDict", "object"})
+#: A name in a quoted annotation.
+_WORD: Final = re.compile(r"\w+")
 #: Who reads a name when it is not another alias: the program as it runs.
 _RUNTIME: Final = ""
 
@@ -159,7 +174,7 @@ def aliases(source: str, generics: Collection[str] = ()) -> frozenset[str]:
     }
     if not found:
         return frozenset()
-    readers = _Readers(found)
+    readers = _Readers(found, _named_as_values(module))
     readers.visit(module)
     # An alias read at run time stays an assignment, and so reads the aliases it names at run time itself.
     kept = {_RUNTIME}
@@ -173,14 +188,22 @@ class _Readers(ast.NodeVisitor):
     """Finds who reads each candidate: another candidate's value, or the program as it runs (`_RUNTIME`).
 
     A read in an annotation or a `type` statement is neither: nothing there needs the alias to be the type it names.
+    The program reads the annotations of a function with a decorator or named as a value, and of the fields of a class
+    with a base or a decorator, though, unless each is one known not to: `singledispatch`'s `register`, a pydantic or
+    SQLAlchemy model.
     A name is taken as the module's wherever it is read, so a local of the same name only leaves an alias unwritten.
     """
 
-    def __init__(self, candidates: set[str]) -> None:
+    def __init__(self, candidates: set[str], named: AbstractSet[str]) -> None:
         self.of: defaultdict[str, set[str]] = defaultdict(set)
         self._candidates = candidates
+        #: The names of the functions something may be given, and so read the annotations of.
+        self._named = named
         #: Who reads the names being visited; None inside an annotation or a `type` statement.
         self._reader: str | None = _RUNTIME
+        #: Who reads the parameters' annotations of the function being visited, and the fields' of the class.
+        self._parameters: str | None = None
+        self._fields: str | None = None
         #: How many functions and classes enclose the node being visited: 0 among the module's own statements.
         self._depth = 0
 
@@ -199,7 +222,7 @@ class _Readers(ast.NodeVisitor):
 
     @override
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
-        self._read_by(None, node.annotation)
+        self._read_by(self._fields, node.annotation)
         if node.value is not None:
             self.visit(node.value)
 
@@ -210,7 +233,7 @@ class _Readers(ast.NodeVisitor):
     @override
     def visit_arg(self, node: ast.arg) -> None:
         if node.annotation is not None:
-            self._read_by(None, node.annotation)
+            self._read_by(self._parameters, node.annotation)
 
     @override
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
@@ -222,14 +245,22 @@ class _Readers(ast.NodeVisitor):
 
     @override
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        before, self._fields = self._fields, None if _keeps_to_itself(node) else _RUNTIME
         self._nested(node)
+        self._fields = before
 
     def _function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        before = self._parameters, self._fields
+        plain = node.name not in self._named and all(
+            _last(decorator) in _FUNCTION_DECORATORS or _marks(decorator) for decorator in node.decorator_list
+        )
+        self._parameters, self._fields = None if plain else _RUNTIME, None
         if node.returns is not None:
-            self._read_by(None, node.returns)
+            self._read_by(self._parameters, node.returns)
         returns, node.returns = node.returns, None
         self._nested(node)
         node.returns = returns
+        self._parameters, self._fields = before
 
     def _nested(self, node: ast.AST) -> None:
         self._depth += 1
@@ -239,7 +270,55 @@ class _Readers(ast.NodeVisitor):
     def _read_by(self, reader: str | None, node: ast.expr) -> None:
         before, self._reader = self._reader, reader
         self.visit(node)
+        if reader is not None:
+            # What reads an annotation reads a quoted one too.
+            for quoted in ast.walk(node):
+                if isinstance(quoted, ast.Constant) and isinstance(quoted.value, str):
+                    for name in self._candidates.intersection(_WORD.findall(quoted.value)):
+                        self.of[name].add(reader)
         self._reader = before
+
+
+def _named_as_values(module: ast.Module) -> frozenset[str]:
+    """The names the module reads other than to call them, bare or as an attribute: `read` of `Depends(read)`.
+
+    Returns:
+        The names.
+    """
+    called = {id(node.func) for node in ast.walk(module) if isinstance(node, ast.Call)}
+    return frozenset(
+        node.id if isinstance(node, ast.Name) else node.attr
+        for node in ast.walk(module)
+        if isinstance(node, ast.Name | ast.Attribute) and isinstance(node.ctx, ast.Load) and id(node) not in called
+    )
+
+
+def _keeps_to_itself(node: ast.ClassDef) -> bool:
+    """Whether nothing a class is given to reads its fields' annotations: its bases, their metaclass, its decorators.
+
+    Returns:
+        True when each is one of `_BASES` or `_CLASS_DECORATORS`, and it names no metaclass or other keyword.
+    """
+    bases = {last_name(base.value if isinstance(base, ast.Subscript) else base) for base in node.bases}
+    return not node.keywords and bases <= _BASES and {_last(each) for each in node.decorator_list} <= _CLASS_DECORATORS
+
+
+def _last(decorator: ast.expr) -> str | None:
+    """The last name of a decorator, called or not: `dataclass` of `@dataclasses.dataclass(frozen=True)`.
+
+    Returns:
+        The name, or None for a decorator that is no name.
+    """
+    return last_name(decorator.func if isinstance(decorator, ast.Call) else decorator)
+
+
+def _marks(decorator: ast.expr) -> bool:
+    """Whether a decorator is one of pytest's marks, `pytest.mark.parametrize(...)`.
+
+    Returns:
+        True for one.
+    """
+    return _dotted(decorator.func if isinstance(decorator, ast.Call) else decorator)[:2] == ["pytest", "mark"]
 
 
 def _wants(source: str, generics: Collection[str]) -> bool:

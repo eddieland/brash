@@ -260,15 +260,16 @@ The hook runs in an environment of its own, which holds brash and nothing of you
   the last two and fixes neither in an assignment, and writes the `|` once the alias is a `type` statement. A `type`
   statement makes a `TypeAliasType`, not the type it names, so it leaves alone a name the
   module reads outside an annotation (passed to `get_args` or `isinstance`, called, subclassed, held in another
-  assignment); an `Annotated[...]` alias, whose metadata frameworks read as the program runs; a subscript of anything
-  else that is not the standard library's (`Table[Row]`), which may be no type at all, unless the project's
-  [`extend-generics`](#configuration) names it; and a union that may be
-  of values, with no `None`, subscript, or builtin type in it, or a `Union[...]` of one member. It leaves alone an
-  alias with a quoted name as a member
-  of a `Union[...]` or `Optional[...]`, since ruff then writes `str | "Text"`, which raises when the alias is read. It
-  sees one module at a time: where another module reads a rewritten alias at run time, that reader takes its
-  `__value__`. The `type` statement is Python 3.12's, so
-  it does not run in a project whose [`target-version`](#configuration) is older.
+  assignment); one in the annotations of a function with a decorator (`singledispatch`'s `register`, a route) or one the
+  module names other than to call it, or of the fields of a class with a base or a decorator (a pydantic or SQLAlchemy
+  model), which may be read as the program runs, but for a few known not to (`property`, `dataclass`, `Protocol`); an
+  `Annotated[...]` alias, whose metadata frameworks read as the program runs; a subscript of anything else that is not
+  the standard library's (`Table[Row]`), which may be no type at all, unless the project's
+  [`extend-generics`](#configuration) names it; and a union that may be of values, with no `None`, subscript, or builtin
+  type in it, or a `Union[...]` of one member. It leaves alone an alias with a quoted name as a member of a `Union[...]`
+  or `Optional[...]`, since ruff then writes `str | "Text"`, which raises when the alias is read. It sees one module at
+  a time: where another module reads a rewritten alias at run time, that reader takes its `__value__`. The `type`
+  statement is Python 3.12's, so it does not run in a project whose [`target-version`](#configuration) is older.
 - **`doc-comments`** writes the comment directly above a name as a Sphinx doc comment, which editors and doc tools
   attach to the name: `# How often a run is resumed.` above `MAX_RESUMES: Final = 3` becomes
   `#: How often a run is resumed.`. The names are a module's constants and type aliases, among its own statements, and

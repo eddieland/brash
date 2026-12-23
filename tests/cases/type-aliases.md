@@ -235,6 +235,40 @@ def f(unit: Unit, *more: Unit, key: Unit) -> list[Unit]:
     return [unit, *more, key, *found.values()]
 ```
 
+### Annotates a field or a method that nothing reads as the program runs
+
+```python
+Unit = tuple[str, int]
+
+
+@dataclass(frozen=True)
+class Row:
+    unit: Unit
+
+    @property
+    def first(self) -> Unit: ...
+
+
+@pytest.mark.parametrize("unit", [])
+def test_unit(unit: Unit) -> None: ...
+```
+
+```python
+type Unit = tuple[str, int]
+
+
+@dataclass(frozen=True)
+class Row:
+    unit: Unit
+
+    @property
+    def first(self) -> Unit: ...
+
+
+@pytest.mark.parametrize("unit", [])
+def test_unit(unit: Unit) -> None: ...
+```
+
 ### Read by another alias
 
 ```python
@@ -522,4 +556,78 @@ class C:
 
 def f() -> None:
     Unit = tuple[str]
+```
+
+### Annotates a function its decorator registers
+
+```python
+Number = Union[int, float]
+
+
+@show.register
+def _(value: Number) -> str: ...
+```
+
+### Annotates what a decorated function returns
+
+```python
+Reply = dict[str, int]
+
+
+@app.get("/")
+def read() -> Reply: ...
+```
+
+### Annotates a model's field
+
+```python
+Name = str | None
+
+
+class User(BaseModel):
+    name: Name
+```
+
+### Annotates a mapped relationship
+
+```python
+Children = list["Child"]
+
+
+class Parent(Base):
+    children: Mapped[Children] = relationship()
+```
+
+### Named by an alias a model's field reads
+
+```python
+Name = str | None
+Names = dict[str, Name]
+
+
+class User(BaseModel):
+    names: Names
+```
+
+### Annotates a model's field, quoted
+
+```python
+Name = str | None
+
+
+class User(BaseModel):
+    name: "Name"
+    names: list["Name"]
+```
+
+### Annotates a function the module names other than to call it
+
+```python
+Reply = dict[str, int]
+
+
+def read() -> Reply: ...
+
+
+app.add_api_route("/", read)
 ```
